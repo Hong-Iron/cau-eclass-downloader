@@ -98,6 +98,22 @@ eclass_downloads/
 | 특정 영상이 "실패" | 서버에서 삭제되었거나 접근이 막힌 영상일 수 있습니다 |
 | 경로가 너무 길다는 오류(Windows) | 프로그램을 `C:\eclass` 같은 짧은 경로에 두세요 |
 
+## 강의 노트 (macOS, Apple Silicon)
+
+로그인 → 영상 받기 → 키프레임 → 글로 옮기기를 한 창에서 하고, 슬라이드마다 화면(1280×720)과 그때 한 말을 나란히 읽는 앱입니다.
+
+준비(한 번만):
+
+```bash
+brew install ffmpeg
+venv/bin/pip install -r requirements.txt -r requirements-studio.txt
+uv venv --python 3.12 stt-venv && uv pip install --python stt-venv/bin/python 'mlx-audio[stt]'
+```
+
+전사 모델 [TeamUNIVA/qwen3_asr_1.7b_ko](https://huggingface.co/TeamUNIVA/qwen3_asr_1.7b_ko)(약 4.7GB)는 `models/qwen3_asr_1.7b_ko/`에 둡니다.
+
+실행: `run_studio.command`를 더블클릭합니다. 문서는 `eclass_documents/`에 저장되고, **HTML로 저장**을 누르면 이미지가 포함된 파일 하나가 만들어집니다. 전사는 이 맥 안에서만 이루어집니다. 음성 인식 결과에는 오류가 있을 수 있습니다.
+
 ## 개발
 
 - `eclass_gui.py` — 화면(트리 + 다운로드)

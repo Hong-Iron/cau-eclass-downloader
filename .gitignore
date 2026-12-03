@@ -15,3 +15,14 @@
 !.github/
 !.github/workflows/
 !.github/workflows/build-windows.yml
+!PRODUCT.md
+!eclass_studio.py
+!run_studio.command
+!requirements-studio.txt
+!studio/
+studio/*
+!studio/server.py
+!studio/pipeline.py
+!studio/web/
+!studio/web/*
+!DESIGN.md

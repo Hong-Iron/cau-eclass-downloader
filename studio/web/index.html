@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>강의 노트</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="app">
+<aside class="side" aria-label="강의 목록">
+  <div class="brand">강의 노트</div>
+  <div class="account">
+    <div class="account-state" role="status"><span class="dot" id="login-dot"></span><span id="login-text">로그인 확인 중</span></div>
+    <button class="btn btn-soft" id="login-btn" type="button">e-class 로그인</button>
+    <p class="quiet small" id="login-note">Chrome 창에서 직접 로그인합니다. 비밀번호는 저장하지 않습니다.</p>
+  </div>
+  <div class="filters">
+    <label class="sr-only" for="term">학기</label>
+    <select id="term"></select>
+    <label class="sr-only" for="course">과목</label>
+    <select id="course"></select>
+  </div>
+  <nav id="list" class="list"></nav>
+</aside>
+
+<main class="main" id="main">
+  <header class="head" id="head" hidden>
+    <div class="head-title">
+      <h1 id="title"></h1>
+      <p class="quiet" id="subtitle"></p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="download-btn" type="button">영상만 받기</button>
+      <button class="btn btn-ghost" id="export-btn" type="button">HTML로 저장</button>
+      <button class="btn btn-solid" id="make-btn" type="button">문서 만들기</button>
+    </div>
+  </header>
+
+  <ol class="steps" id="steps" hidden>
+    <li data-step="login"><span class="mark"></span><span><b>로그인</b><small></small></span></li>
+    <li data-step="video"><span class="mark"></span><span><b>영상 받기</b><small></small></span></li>
+    <li data-step="frames"><span class="mark"></span><span><b>키프레임</b><small></small></span></li>
+    <li data-step="text"><span class="mark"></span><span><b>글로 옮기기</b><small></small></span></li>
+  </ol>
+
+  <div class="notice" id="notice" role="alert" hidden><span id="notice-text"></span><button class="btn btn-ghost" id="notice-btn" type="button">닫기</button></div>
+
+  <div class="running" id="running" hidden>
+    <div class="running-line"><span id="running-text" role="status"></span><button class="btn btn-ghost" id="cancel-btn" type="button">중지</button></div>
+    <progress id="progress" max="1"></progress>
+  </div>
+
+  <section class="setup" id="setup" hidden>
+    <label for="hotwords">전공 용어 <span class="quiet">(선택, 쉼표로 구분)</span></label>
+    <input id="hotwords" type="text" placeholder="예: 체크섬, 에코, 단편화" autocomplete="off">
+    <p class="quiet small">받아 적을 때 참고하지만 그래도 틀릴 수 있습니다. 1시간 강의는 10분 넘게 걸립니다.</p>
+  </section>
+
+  <article class="doc" id="doc"></article>
+
+  <div class="empty" id="empty">
+    <h2 id="empty-title">왼쪽에서 강의를 골라 주세요</h2>
+    <p class="quiet" id="empty-text">슬라이드마다 화면 한 장과 그때 한 말이 나란히 놓입니다.</p>
+  </div>
+</main>
+
+<dialog id="zoom" aria-label="슬라이드 크게 보기"><div id="zoom-body"></div><form method="dialog"><button class="btn btn-solid">닫기</button></form></dialog>
+<script src="app.js"></script>
+</body>
+</html>
