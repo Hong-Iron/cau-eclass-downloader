@@ -4,6 +4,7 @@ import base64
 import html
 import json
 import os
+import re
 import secrets
 import shutil
 import signal
@@ -27,7 +28,8 @@ WEB = os.path.join(STUDIO, "web")
 DOCS = os.path.join(ROOT, "eclass_documents")
 STT_PYTHON = os.path.join(ROOT, "stt-venv", "bin", "python")
 STATIC = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
-          "/app.js": ("app.js", "text/javascript")}
+          "/app.js": ("app.js", "text/javascript"),
+          "/logo.svg": ("logo.svg", "image/svg+xml")}
 
 
 def video_id(v):
@@ -291,6 +293,43 @@ def serve(studio, port=0):
             given = self.headers.get("X-Token") or query.get("t", [""])[0]
             return secrets.compare_digest(given, token)
 
+        def send_video(self, path):
+            """Serve an mp4 with byte ranges, which the player needs in order to seek."""
+            size = os.path.getsize(path)
+            start, end, code = 0, size - 1, 200
+            m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
+            if m and any(m.groups()):
+                first, last = m.groups()
+                if first:
+                    start, end = int(first), min(int(last), size - 1) if last else size - 1
+                else:
+                    start = max(0, size - int(last))
+                code = 206
+            if start > end:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
+            self.send_response(code)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            if code == 206:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.end_headers()
+            try:
+                with open(path, "rb") as f:
+                    f.seek(start)
+                    left = end - start + 1
+                    while left > 0:
+                        chunk = f.read(min(left, 1 << 18))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        left -= len(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # the player drops a request whenever the user seeks
+
         def do_GET(self):
             url = urlparse(self.path)
             query = parse_qs(url.query)
@@ -305,6 +344,8 @@ def serve(studio, port=0):
                     return self.reply(200, studio.state())
                 if url.path == "/api/doc":
                     return self.reply(200, studio.load_doc(query["id"][0])[1])
+                if url.path == "/api/video":
+                    return self.send_video(studio.find(query["id"][0])["path"])
                 if url.path == "/api/frame":
                     v, doc = studio.load_doc(query["id"][0])
                     image = doc["sections"][int(query["n"][0])]["image"]

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>강의 노트</title>
+  <!-- tile on the macOS icon grid -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#d5ccfb"/>
+  <!-- time rail with the current moment -->
+  <rect x="241" y="270" width="32" height="484" rx="16" fill="#46388a"/>
+  <circle cx="257" cy="360" r="62" fill="#161613"/>
+  <!-- the slide, playable -->
+  <rect x="370" y="236" width="450" height="316" rx="62" fill="#ffffff"/>
+  <path d="M547 337 L547 451 L650 394 Z" fill="#7b62e0" stroke="#7b62e0" stroke-width="40" stroke-linejoin="round"/>
+  <!-- what was said -->
+  <rect x="370" y="614" width="450" height="68" rx="34" fill="#46388a"/>
+  <rect x="370" y="722" width="296" height="68" rx="34" fill="#46388a"/>
+</svg>

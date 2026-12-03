@@ -112,7 +112,7 @@ uv venv --python 3.12 stt-venv && uv pip install --python stt-venv/bin/python 'm
 
 전사 모델 [TeamUNIVA/qwen3_asr_1.7b_ko](https://huggingface.co/TeamUNIVA/qwen3_asr_1.7b_ko)(약 4.7GB)는 `models/qwen3_asr_1.7b_ko/`에 둡니다.
 
-실행: `run_studio.command`를 더블클릭합니다. 문서는 `eclass_documents/`에 저장되고, **HTML로 저장**을 누르면 이미지가 포함된 파일 하나가 만들어집니다. 전사는 이 맥 안에서만 이루어집니다. 음성 인식 결과에는 오류가 있을 수 있습니다.
+실행: `run_studio.command`를 더블클릭합니다. 문서는 `eclass_documents/`에 저장되고, 시각(또는 **이 슬라이드부터 재생**)을 누르면 받아 둔 영상이 그 부분부터 나옵니다. **HTML로 저장**을 누르면 이미지가 포함된 파일 하나가 만들어집니다. 전사는 이 맥 안에서만 이루어집니다. 음성 인식 결과에는 오류가 있을 수 있습니다.
 
 ## 개발
 

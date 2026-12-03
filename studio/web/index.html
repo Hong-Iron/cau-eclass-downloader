@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>강의 노트</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="app.css">
 </head>
 <body class="app">
 <aside class="side" aria-label="강의 목록">
-  <div class="brand">강의 노트</div>
+  <div class="brand"><img src="logo.svg" alt="" width="38" height="38">강의 노트</div>
   <div class="account">
     <div class="account-state" role="status"><span class="dot" id="login-dot"></span><span id="login-text">로그인 확인 중</span></div>
     <button class="btn btn-soft" id="login-btn" type="button">e-class 로그인</button>
@@ -64,6 +64,17 @@
     <p class="quiet" id="empty-text">슬라이드마다 화면 한 장과 그때 한 말이 나란히 놓입니다.</p>
   </div>
 </main>
+
+<section class="player" id="player" aria-label="강의 영상" hidden>
+  <video id="video" controls playsinline preload="metadata"></video>
+  <div class="player-bar">
+    <span class="player-note" id="player-note" role="status"></span>
+    <button class="btn btn-soft" id="back-btn" type="button">10초 뒤로</button>
+    <button class="btn btn-soft" id="forward-btn" type="button">10초 앞으로</button>
+    <button class="btn btn-soft" id="size-btn" type="button" aria-pressed="false">크게</button>
+    <button class="btn btn-ghost" id="close-btn" type="button">닫기</button>
+  </div>
+</section>
 
 <dialog id="zoom" aria-label="슬라이드 크게 보기"><div id="zoom-body"></div><form method="dialog"><button class="btn btn-solid">닫기</button></form></dialog>
 <script src="app.js"></script>

@@ -14,6 +14,18 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "stu
 import server as backend  # noqa: E402
 
 
+def set_dock_icon():
+    """Show the studio logo in the Dock instead of the Python icon (macOS)."""
+    if sys.platform != "darwin":
+        return
+    from AppKit import NSApplication, NSImage
+    from PyObjCTools import AppHelper
+
+    image = NSImage.alloc().initWithContentsOfFile_(os.path.join(backend.WEB, "logo.png"))
+    if image:
+        AppHelper.callAfter(NSApplication.sharedApplication().setApplicationIconImage_, image)
+
+
 def main():
     studio = backend.Studio()
     port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 0
@@ -29,7 +41,7 @@ def main():
 
             webview.create_window("강의 노트", url, width=1280, height=840, min_size=(900, 620),
                                   text_select=True, background_color="#F7F5F0")
-            webview.start()
+            webview.start(set_dock_icon)
     except KeyboardInterrupt:
         pass
     finally:

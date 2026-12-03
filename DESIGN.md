@@ -72,13 +72,14 @@ System Korean sans throughout. Headings are heavy and tight; transcript text run
 
 ## Elevation & Depth
 
-Flat, separated by colour. The one shadow marks the selected lecture.
+Flat, separated by colour. Shadows mark only the selected lecture and the floating player.
 
 ## Components
 
 - One solid ink button per view; other actions are outlined or lilac.
 - Four-step track: round markers, a ring for the running step, a check when done.
 - Icons are inline SVG with a 1.9 stroke.
+- Every time label is a button that plays the video from that moment; the player docks bottom right and the paragraph being heard is tinted.
 
 ## Do's and Don'ts
 

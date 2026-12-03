@@ -38,7 +38,8 @@ p { margin: 0; }
 /* shell */
 body.app { display: grid; grid-template-columns: 308px minmax(0, 1fr); height: 100vh; overflow: hidden; }
 .side { display: flex; flex-direction: column; min-height: 0; background: var(--lilac); padding: 20px 14px 0; gap: 14px; }
-.brand { font-size: 21px; font-weight: 800; letter-spacing: -.02em; padding: 0 8px; color: var(--violet-deep); }
+.brand img { margin: -4px; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 800; letter-spacing: -.02em; padding: 0 8px; color: var(--violet-deep); }
 .account { background: var(--surface); border-radius: var(--radius); padding: 14px; display: grid; gap: 9px; }
 .account-state { display: flex; align-items: center; gap: 8px; font-weight: 650; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #b9b5ad; }
@@ -120,7 +121,7 @@ progress:indeterminate::-webkit-progress-bar { background: transparent; }
 .rail { position: relative; }
 .rail::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--lilac-mid); }
 .slide:first-of-type .rail::before { top: 14px; }
-.when { position: sticky; top: 12px; display: block; text-align: center; background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 0; font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.when { position: sticky; top: 12px; display: block; width: 100%; border: 0; font: inherit; line-height: 1.6; text-align: center; background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 0; font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .card { container-type: inline-size; background: var(--tone); border-radius: 24px; padding: 14px; margin-bottom: 18px; display: grid; gap: 14px; align-items: start; min-width: 0; }
 .tone-0 { --tone: #e9e3ff; }
 .tone-1 { --tone: #ffe5d4; }
@@ -134,7 +135,23 @@ figcaption { font-size: 12.5px; color: #403e3a; padding: 7px 4px 0; font-variant
 .speech { background: var(--surface); border-radius: 12px; padding: 4px 18px; min-width: 0; }
 .speech p { padding: 12px 0; max-width: 70ch; line-height: 1.75; }
 .speech p + p { border-top: 1px solid var(--line); }
-.speech time { display: block; font-size: 12px; font-weight: 650; color: var(--violet-deep); font-variant-numeric: tabular-nums; }
+.speech time, .stamp { display: block; font-size: 12px; font-weight: 650; color: var(--violet-deep); font-variant-numeric: tabular-nums; }
+button.when { cursor: pointer; }
+button.when:hover { background: var(--violet-deep); }
+.stamp { width: fit-content; border: 0; border-radius: 999px; background: var(--lilac); padding: 1px 10px; margin-bottom: 4px; font-family: inherit; line-height: 1.7; cursor: pointer; }
+.stamp:hover { background: var(--lilac-mid); }
+.speech p[data-playing] { background: var(--lilac); margin: 0 -10px; padding-inline: 10px; border-radius: 10px; }
+.speech p[data-playing] .stamp { background: var(--surface); }
+figcaption .replay { display: block; width: fit-content; margin: 6px auto 0 0; padding: 6px 14px; font-size: 13px; background: var(--surface); color: var(--ink); }
+
+/* player: docked at the bottom right so the document stays readable */
+.player { position: fixed; right: 16px; bottom: 16px; z-index: 5; width: min(460px, calc(100vw - 32px)); background: var(--surface); border-radius: 18px; padding: 10px; box-shadow: 0 10px 34px rgb(40 30 90 / .28); }
+.player.big { width: min(900px, calc(100vw - 32px)); }
+.player video { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 66vh; border-radius: 10px; background: var(--ink); }
+.player-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.player-bar .btn { padding: 6px 12px; font-size: 13px; }
+.player-note { margin-right: auto; padding-left: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
+body.watching .main { padding-bottom: 360px; }
 @media (min-width: 1180px) {
   .card { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
   figure { position: sticky; top: 12px; }
@@ -144,7 +161,8 @@ figcaption { font-size: 12.5px; color: #403e3a; padding: 7px 4px 0; font-variant
 @media (max-width: 1179px) and (min-width: 721px) {
   figure { position: sticky; top: -28px; z-index: 1; background: var(--tone); padding: 8px 0; margin: -8px 0; }
   figure img { width: auto; max-width: 100%; max-height: 36vh; margin: 0 auto; }
-  figcaption { text-align: center; }
+  figcaption { display: flex; justify-content: center; align-items: center; gap: 10px; }
+  figcaption .replay { margin: 0; }
   body.export figure { top: 0; }
 }
 

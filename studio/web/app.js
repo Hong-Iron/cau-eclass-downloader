@@ -53,6 +53,59 @@ function notice(text, ok = false) {
   $("notice").hidden = !text;
 }
 
+/* ---------- player ---------- */
+let playing = null;      // id of the lecture loaded in the player
+
+function play(id, at) {
+  const video = $("video");
+  const seek = () => {
+    video.currentTime = at;
+    video.play().catch(() => {});    // the play control stays available if autoplay is refused
+  };
+  $("player").hidden = false;
+  document.body.classList.add("watching");
+  $("player-note").textContent = `${clock(at)}부터`;
+  if (playing !== id) {
+    playing = id;
+    video.src = `/api/video?id=${encodeURIComponent(id)}&t=${encodeURIComponent(token)}`;
+    video.addEventListener("loadedmetadata", seek, { once: true });
+  } else if (video.readyState) {
+    seek();
+  } else {
+    video.addEventListener("loadedmetadata", seek, { once: true });
+  }
+}
+
+function closePlayer() {
+  const video = $("video");
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  playing = null;
+  $("player").hidden = true;
+  document.body.classList.remove("watching");
+  markPlaying(-1);
+}
+
+/* Highlight the paragraph being heard. */
+function markPlaying(time) {
+  let found = null;
+  for (const p of document.querySelectorAll("#doc p[data-t]")) {
+    if (Number(p.dataset.t) <= time + 0.25) found = p;
+    else break;
+  }
+  const old = document.querySelector("#doc p[data-playing]");
+  if (old === found) return;
+  old?.removeAttribute("data-playing");
+  found?.setAttribute("data-playing", "");
+}
+
+function timeButton(id, at, className, label) {
+  const b = el("button", { class: className, type: "button", "aria-label": `${clock(at)}부터 영상 재생` }, label);
+  b.addEventListener("click", () => play(id, at));
+  return b;
+}
+
 /* ---------- list ---------- */
 function fill(select, values, keep) {
   select.replaceChildren(...values.map((v) => el("option", { value: v }, v)));
@@ -187,6 +240,7 @@ async function showDoc() {
   if (want === shownDoc) return;
   shownDoc = want;
   $("doc").replaceChildren();
+  if (playing && playing !== selected) closePlayer();
   if (!want) return;
   try {
     const doc = await api(`/api/doc?id=${encodeURIComponent(want)}`);
@@ -202,15 +256,17 @@ async function showDoc() {
         $("zoom").showModal();
       });
       const speech = el("div", { class: "speech" }, ...(s.paragraphs.length
-        ? s.paragraphs.map((p) => el("p", {}, el("time", {}, clock(p.t)), p.text))
+        ? s.paragraphs.map((p) => el("p", { "data-t": p.t },
+          timeButton(want, p.t, "stamp", clock(p.t)), p.text))
         : [el("p", { class: "quiet" }, "이 구간에는 옮길 말이 없습니다.")]));
       return el("section", { class: `slide tone-${i % 5}` },
-        el("div", { class: "rail" }, el("span", { class: "when" }, clock(s.start))),
+        el("div", { class: "rail" }, timeButton(want, s.start, "when", clock(s.start))),
         el("div", { class: "card" },
-          el("figure", {}, zoom, el("figcaption", {}, `${clock(s.start)}부터 ${clock(s.end)}까지`)), speech));
+          el("figure", {}, zoom, el("figcaption", {}, `${clock(s.start)}부터 ${clock(s.end)}까지`,
+            timeButton(want, s.start, "btn replay", "이 슬라이드부터 재생"))), speech));
     });
     const note = el("p", { class: "quiet small" },
-      `슬라이드 ${doc.sections.length}장. 음성 인식 결과라 틀린 단어가 있을 수 있습니다.`);
+      `슬라이드 ${doc.sections.length}장. 시각을 누르면 그 부분부터 영상이 나옵니다. 음성 인식 결과라 틀린 단어가 있을 수 있습니다.`);
     note.style.margin = "0 0 14px";
     $("doc").replaceChildren(note, ...nodes);
   } catch (e) {
@@ -279,6 +335,21 @@ $("export-btn").addEventListener("click", async () => {
 });
 $("cancel-btn").addEventListener("click", () => act("/api/cancel", {}));
 $("notice-btn").addEventListener("click", () => notice(""));
+$("video").addEventListener("timeupdate", () => {
+  if (playing === shownDoc) markPlaying($("video").currentTime);
+  $("player-note").textContent = `${clock($("video").currentTime)} 재생 위치`;
+});
+$("video").addEventListener("error", () => {
+  if (playing) $("player-note").textContent = "영상을 열지 못했습니다. 파일이 있는지 확인하세요.";
+});
+$("back-btn").addEventListener("click", () => { $("video").currentTime -= 10; });
+$("forward-btn").addEventListener("click", () => { $("video").currentTime += 10; });
+$("size-btn").addEventListener("click", () => {
+  const big = $("player").classList.toggle("big");
+  $("size-btn").textContent = big ? "작게" : "크게";
+  $("size-btn").setAttribute("aria-pressed", String(big));
+});
+$("close-btn").addEventListener("click", closePlayer);
 $("term").addEventListener("change", renderList);
 $("course").addEventListener("change", renderList);
 
