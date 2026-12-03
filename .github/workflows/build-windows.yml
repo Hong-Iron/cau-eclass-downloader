@@ -1,0 +1,58 @@
+name: Build Windows app
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build with PyInstaller
+        run: pyinstaller --noconfirm --onedir --windowed --name eclass-downloader --collect-all playwright eclass_gui.py
+
+      - name: Self-test the built app
+        shell: pwsh
+        run: |
+          Push-Location dist/eclass-downloader
+          $p = Start-Process -FilePath ./eclass-downloader.exe -ArgumentList "--selftest" -PassThru -Wait
+          if (-not (Test-Path selftest.txt)) { throw "selftest did not run (exit code $($p.ExitCode))" }
+          $r = Get-Content selftest.txt -Raw
+          Write-Host $r
+          if ($r.Trim() -ne "ok") { throw "selftest failed: $r" }
+          Remove-Item selftest.txt
+          Pop-Location
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist/eclass-downloader -DestinationPath eclass-downloader-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eclass-downloader-windows
+          path: eclass-downloader-windows.zip
+
+      - name: Attach to the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" eclass-downloader-windows.zip `
+            --title "${{ github.ref_name }}" `
+            --notes "Windows build (no Python needed): download eclass-downloader-windows.zip, unzip it, and run eclass-downloader.exe. See the README for details."

@@ -1,0 +1,17 @@
+# Allow-list: nothing is committed unless it is named here.
+# This keeps personal data (video list, downloads, login session) out of git.
+*
+!.gitignore
+!LICENSE
+!README.md
+!requirements.txt
+!eclass_gui.py
+!eclass_refresh.py
+!eclass_video_downloader.py
+!setup_mac.command
+!run_mac.command
+!setup_windows.bat
+!run_windows.bat
+!.github/
+!.github/workflows/
+!.github/workflows/build-windows.yml
