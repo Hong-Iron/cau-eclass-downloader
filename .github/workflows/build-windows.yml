@@ -52,7 +52,13 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+        # A release written by hand before the tag keeps its notes; the zip is added to it.
         run: |
-          gh release create "${{ github.ref_name }}" eclass-downloader-windows.zip `
-            --title "${{ github.ref_name }}" `
-            --notes "Windows build (no Python needed): download eclass-downloader-windows.zip, unzip it, and run eclass-downloader.exe. See the README for details."
+          gh release view "${{ github.ref_name }}" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "${{ github.ref_name }}" eclass-downloader-windows.zip --clobber
+          } else {
+            gh release create "${{ github.ref_name }}" eclass-downloader-windows.zip `
+              --title "${{ github.ref_name }}" `
+              --notes "Windows build (no Python needed): download eclass-downloader-windows.zip, unzip it, and run eclass-downloader.exe. See the README for details."
+          }
