@@ -119,7 +119,7 @@ eclass_downloads/
 
 두 가지 방법이 있고, 둘 다 API 키가 필요 없습니다. Claude는 강의 목록 보기, 받아 적은 글 읽기, 슬라이드 보기, 찾기만 할 수 있고 아무것도 바꾸지 않습니다.
 
-1. **앱 안에서:** 오른쪽 위 **Claude에게 묻기**. 이 맥에 [Claude Code](https://docs.claude.com/en/docs/claude-code/setup)를 설치하고(`curl -fsSL https://claude.ai/install.sh | bash`) 터미널에서 `claude`를 한 번 실행해 로그인해 두면, 앱이 그 Claude Code를 대신 실행합니다(`claude -p`, 강의 읽기 도구만 허용, 셸·파일·웹 도구는 끔). 질문은 내 Claude 요금제 사용량에서 나갑니다. 지금 보는 강의와 슬라이드를 기준으로 답하고, 답 속 시각을 누르면 그 부분부터 재생됩니다.
+1. **앱 안에서:** 오른쪽 위 **Claude에게 묻기**. 이 맥에 [Claude Code](https://docs.claude.com/en/docs/claude-code/setup)를 설치하고(`curl -fsSL https://claude.ai/install.sh | bash`) 터미널에서 `claude`를 한 번 실행해 로그인해 두면, 앱이 그 Claude Code를 대신 실행합니다(`claude -p`, 강의 읽기 도구만 허용, 셸·파일·웹 도구는 끔). 질문은 내 Claude 요금제 사용량에서 나갑니다. 지금 보는 강의와 슬라이드를 기준으로 답하고, 답 속 시각을 누르면 그 부분부터 재생됩니다. 답하는 모델은 기본이 Sonnet이고 **설정**에서 Opus나 Haiku로 바꿀 수 있습니다(Claude Code 자체 설정은 건드리지 않습니다). 주고받은 대화는 이 맥의 `ask_history.json`에 남아 **지난 대화**에서 다시 열고 이어서 물을 수 있습니다(최근 200개, 저장소에는 올라가지 않습니다).
 2. **Claude 데스크톱 앱에서:** **설정 → Claude 데스크톱 앱 연결 → Claude 앱에 연결**을 누르면 Claude 앱 설정(`claude_desktop_config.json`)에 `lecture-notes` MCP 서버가 추가됩니다. 이전 설정 파일은 `.bak`으로 남기고 다른 항목은 건드리지 않습니다. Claude 앱을 완전히 끄고(⌘Q) 다시 켠 뒤 “강의 노트에서 컴퓨터통신 4장-8을 요약해 줘”처럼 물어보세요. 프로젝트 폴더를 옮겼다면 다시 연결해야 합니다.
 
 Claude에게 물으면 Claude가 읽은 글과 슬라이드가 **Anthropic으로 전송됩니다.** 강의 자료의 저작권과 수업 규정을 확인하고 쓰세요. 이 기능은 내 컴퓨터에서 내 Claude 계정으로 쓰는 개인 학습용입니다.

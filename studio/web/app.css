@@ -264,7 +264,7 @@ figcaption .replay { display: flex; width: fit-content; margin: 6px auto 0 0; pa
 /* ---------- Claude panel ---------- */
 .chat { position: fixed; top: 0; right: 0; bottom: 0; z-index: 4; width: var(--chat-w); display: flex; flex-direction: column; gap: 8px; padding: 16px 16px 14px; background: var(--surface); border-left: 1px solid var(--line); }
 .split-chat { left: -5px; }
-.chat-head { display: flex; align-items: center; gap: 8px; }
+.chat-head { display: flex; align-items: center; gap: 4px; }
 .chat-head h2 { font-size: 17px; margin-right: auto; }
 .chat-head .btn { padding: 6px 12px; font-size: 12.5px; }
 .chat-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 4px 2px; }
@@ -282,6 +282,16 @@ figcaption .replay { display: flex; width: fit-content; margin: 6px auto 0 0; pa
 .msg.error { color: var(--danger); background: var(--danger-bg); border-radius: 12px; padding: 8px 12px; font-size: 13.5px; }
 .typing::after { content: "▍"; color: var(--accent); animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
+.chat-history { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 8px; }
+.chat-history p { margin: 0; }
+.chat-history ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.chat-history li { display: flex; align-items: center; gap: 4px; border-radius: 12px; }
+.chat-history li:hover, .chat-history li.current { background: var(--surface-2); }
+.past-open { flex: 1; min-width: 0; display: grid; gap: 2px; text-align: left; border: 0; background: none; color: var(--ink); font: inherit; padding: 9px 10px; border-radius: 12px; cursor: pointer; }
+.past-open b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.past-open span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.past-delete { padding: 5px 10px; font-size: 12px; flex: none; }
+.past-delete[data-armed] { color: var(--danger); }
 .chat-form { display: grid; gap: 6px; }
 .chat-form textarea { resize: none; border-color: var(--line-strong); }
 .chat-form textarea:focus { border-color: var(--accent); outline: none; }

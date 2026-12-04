@@ -66,7 +66,7 @@ let saving = Promise.resolve();
 function applyLayout() {
   for (const [key, value] of Object.entries(layout)) {
     document.body.dataset[key] = value;
-    const input = document.querySelector(`#layout-form input[name="${key}"][value="${value}"]`);
+    const input = document.querySelector(`#settings input[name="${key}"][value="${value}"]`);
     if (input) input.checked = true;
   }
   placePlayer();
@@ -723,7 +723,7 @@ async function search(query) {
 }
 
 /* ---------- asking Claude ---------- */
-let chat = { session: null, log: [], seq: 0, timer: null };
+let chat = { id: null, log: [], seq: 0, timer: null };
 
 function chatOpen(open) {
   $("chat").hidden = !open;
@@ -734,7 +734,7 @@ function chatOpen(open) {
     if (codeReady === null) claude("/api/claude");
     renderChatContext();
     renderChat();
-    $("chat-input").focus();
+    if ($("chat-history").hidden) $("chat-input").focus();
   }
 }
 
@@ -842,16 +842,17 @@ async function askClaude(question) {
   renderChat();
   $("chat-log").scrollTop = $("chat-log").scrollHeight;
   try {
-    const { seq } = await api("/api/ask", { question, id: lecture, slide: lecture ? visibleSlide() : null, session: chat.session });
-    chat.seq = seq;
+    const r0 = await api("/api/ask", { question, id: lecture, slide: lecture ? visibleSlide() : null, chat: chat.id });
+    chat.seq = r0.seq;
+    chat.id = r0.chat;
     const tick = async () => {
       try {
         const r = await api("/api/ask");
         if (r.seq !== chat.seq) return;
         Object.assign(answer, { text: r.text, tools: r.tools, running: r.running, error: r.error });
-        if (r.session) chat.session = r.session;
         renderChat();
         if (r.running) chat.timer = setTimeout(tick, 300);
+        else if (!$("chat-history").hidden) loadHistory();
       } catch (e) {
         Object.assign(answer, { running: false, error: "앱과 연결이 끊겼습니다." });
         renderChat();
@@ -861,6 +862,82 @@ async function askClaude(question) {
   } catch (e) {
     Object.assign(answer, { running: false, error: e.message });
     renderChat();
+  }
+}
+
+/* Past conversations: saved on this Mac when an answer finishes, reopened to keep asking. */
+function lectureName(id) {
+  const v = id && byId(id);
+  return v ? `${v.module} ${v.title}` : id ? "목록에 없는 강의" : "강의를 고르지 않고 물음";
+}
+
+function when(sec) {
+  const d = new Date(sec * 1000), now = new Date();
+  const hm = d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+  if (d.toDateString() === now.toDateString()) return `오늘 ${hm}`;
+  return d.getFullYear() === now.getFullYear()
+    ? `${d.getMonth() + 1}월 ${d.getDate()}일` : `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`;
+}
+
+function showHistory(open) {
+  $("chat-history").hidden = !open;
+  $("chat-log").hidden = open;
+  $("chat-form").hidden = open;
+  $("chat-past").setAttribute("aria-pressed", String(open));
+  $("chat-past").textContent = open ? "지금 대화로" : "지난 대화";
+  if (open) loadHistory();
+  else $("chat-input").focus();
+}
+
+async function loadHistory() {
+  const list = $("chat-history-list"), note = $("chat-history-note");
+  note.textContent = "불러오는 중";
+  try {
+    const { chats } = await api("/api/chats");
+    note.textContent = chats.length
+      ? `${chats.length}개 대화. 누르면 이어서 물어볼 수 있습니다.`
+      : "아직 저장된 대화가 없습니다. 답을 받으면 여기에 남습니다.";
+    list.replaceChildren(...chats.map((c) => {
+      const open = el("button", { type: "button", class: "past-open" },
+        el("b", {}, c.title || "제목 없음"),
+        el("span", { class: "quiet small" }, `${lectureName(c.lecture)} · ${when(c.updated)} · 질문 ${c.count}개`));
+      open.addEventListener("click", () => openChat(c.id));
+      const del = el("button", { type: "button", class: "btn btn-ghost past-delete", "aria-label": `${c.title} 지우기` }, "지우기");
+      del.addEventListener("click", async () => {
+        if (!del.dataset.armed) {
+          del.dataset.armed = "1";
+          del.textContent = "정말 지우기";
+          setTimeout(() => { delete del.dataset.armed; del.textContent = "지우기"; }, 3000);
+          return;
+        }
+        try {
+          await api("/api/chat-delete", { id: c.id });
+          if (chat.id === c.id) chat.id = null;   // the open copy stays on screen; a new question starts fresh
+          loadHistory();
+        } catch (e) { note.textContent = e.message; }
+      });
+      return el("li", { class: chat.id === c.id ? "current" : "" }, open, del);
+    }));
+  } catch (e) {
+    note.textContent = `지난 대화를 불러오지 못했습니다: ${e.message}`;
+  }
+}
+
+async function openChat(id) {
+  if (chat.log.some((m) => m.running)) return notice("답이 끝난 뒤에 열 수 있습니다.");
+  try {
+    const c = await api(`/api/chat?id=${encodeURIComponent(id)}`);
+    clearTimeout(chat.timer);
+    chat = { id: c.id, log: [], seq: 0, timer: null };
+    for (const t of c.turns || []) {
+      chat.log.push({ role: "me", text: t.q });
+      chat.log.push({ role: "claude", text: t.a || "", tools: t.tools || [], error: t.error, lecture: t.lecture });
+    }
+    showHistory(false);
+    renderChat();
+    $("chat-log").scrollTop = $("chat-log").scrollHeight;
+  } catch (e) {
+    $("chat-history-note").textContent = e.message;
   }
 }
 
@@ -983,14 +1060,16 @@ new ResizeObserver(placePlayer).observe($("player"));
 addEventListener("resize", placePlayer);
 $("claude-on").addEventListener("click", () => claude("/api/claude-connect", {}));
 $("claude-off").addEventListener("click", () => claude("/api/claude-disconnect", {}));
-$("layout-form").addEventListener("change", (e) => {
-  if (e.target.name) setLayout(e.target.name, e.target.value);
+$("settings").addEventListener("change", (e) => {
+  if (layout && e.target.name in layout) setLayout(e.target.name, e.target.value);
 });
 $("settings-btn").addEventListener("click", () => showPage(page === "settings" ? null : "settings"));
 $("about-btn").addEventListener("click", () => showPage(page === "about" ? null : "about"));
 for (const b of document.querySelectorAll(".page-close")) b.addEventListener("click", () => showPage(null));
 $("check-btn").addEventListener("click", () => act("/api/check-update", {}));
 $("release-btn").addEventListener("click", () => act("/api/open-release", {}));
+$("author-btn").addEventListener("click", () => act("/api/open-page", { page: "author" }));
+$("repo-btn").addEventListener("click", () => act("/api/open-page", { page: "repo" }));
 $("toast-open").addEventListener("click", () => showPage("about"));
 $("toast-later").addEventListener("click", () => { dismissed = true; renderUpdate(); });
 $("term").addEventListener("change", renderList);
@@ -1001,10 +1080,12 @@ $("chat-close").addEventListener("click", () => { chatOpen(false); $("ask-btn").
 $("chat-new").addEventListener("click", () => {
   if (chat.log.some((m) => m.running)) api("/api/ask-stop", {}).catch(() => {});
   clearTimeout(chat.timer);
-  chat = { session: null, log: [], seq: 0, timer: null };
+  chat = { id: null, log: [], seq: 0, timer: null };
+  showHistory(false);
   renderChat();
   $("chat-input").focus();
 });
+$("chat-past").addEventListener("click", () => showHistory($("chat-history").hidden));
 $("chat-stop").addEventListener("click", () => api("/api/ask-stop", {}).catch(() => {}));
 $("chat-form").addEventListener("submit", (e) => { e.preventDefault(); askClaude($("chat-input").value); });
 $("chat-input").addEventListener("keydown", (e) => {

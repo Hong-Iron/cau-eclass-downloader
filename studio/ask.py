@@ -13,6 +13,8 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
+import uuid
 
 STUDIO = os.path.dirname(os.path.abspath(__file__))
 SERVER = os.path.join(STUDIO, "mcp_server.py")
@@ -20,6 +22,8 @@ TOOLS = ("list_lectures", "read_lecture", "get_slide", "search_lectures")
 PLACES = ("~/.local/bin", "~/.claude/local", "/opt/homebrew/bin", "/usr/local/bin", "~/.npm-global/bin",
           "~/.bun/bin", "~/.volta/bin")
 INSTALL = "https://docs.claude.com/en/docs/claude-code/setup"
+MODELS = ("sonnet", "opus", "haiku")   # Claude Code model aliases; the first is the default
+KEEP = 200                             # past conversations kept on disk
 
 
 def find_claude():
@@ -42,14 +46,73 @@ def guide(lecture=None, slide=None):
     return "\n".join(lines)
 
 
+class Chats:
+    """Past conversations, kept in one JSON file on this Mac (never in git: the allow-list leaves it out)."""
+
+    def __init__(self, path=None):
+        self.path = path
+        self.lock = threading.Lock()
+
+    def _load(self):
+        if not self.path:
+            return {}
+        try:
+            with open(self.path, encoding="utf-8") as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def _save(self, data):
+        if not self.path:
+            return
+        if len(data) > KEEP:
+            data = dict(sorted(data.items(), key=lambda kv: kv[1].get("updated", 0))[-KEEP:])
+        with open(self.path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        os.replace(self.path + ".tmp", self.path)
+
+    def list(self):
+        with self.lock:
+            data = self._load()
+        rows = [{"id": cid, "title": c.get("title", ""), "lecture": c.get("lecture"), "updated": c.get("updated", 0),
+                 "count": len(c.get("turns", []))} for cid, c in data.items()]
+        return sorted(rows, key=lambda r: r["updated"], reverse=True)
+
+    def get(self, cid):
+        with self.lock:
+            chat = self._load().get(str(cid))
+        if not chat:
+            raise KeyError("지난 대화를 찾지 못했습니다.")
+        return {"id": str(cid), **chat}
+
+    def delete(self, cid):
+        with self.lock:
+            data = self._load()
+            data.pop(str(cid), None)
+            self._save(data)
+
+    def record(self, cid, turn, session):
+        with self.lock:
+            data = self._load()
+            chat = data.get(cid) or {"title": turn["q"][:80], "lecture": turn.get("lecture"), "created": turn["at"],
+                                     "turns": []}
+            chat["turns"].append(turn)
+            chat.update(updated=turn["at"], session=session or chat.get("session"))
+            data[cid] = chat
+            self._save(data)
+
+
 class Asker:
     """One question at a time. The window polls `state()` for the growing answer."""
 
-    def __init__(self):
+    def __init__(self, history=None):
         self.lock = threading.Lock()
         self.proc = None
         self.seq = 0
-        self.reply = {"seq": 0, "running": False, "text": "", "tools": [], "error": None, "session": None}
+        self.reply = {"seq": 0, "running": False, "text": "", "tools": [], "error": None, "session": None,
+                      "chat": None}
+        self.chats = Chats(history)
         self.workdir = tempfile.mkdtemp(prefix="lecture-ask-")   # Claude Code finds no project files here
 
     def status(self):
@@ -65,7 +128,8 @@ class Asker:
         if proc and proc.poll() is None:
             proc.terminate()
 
-    def ask(self, question, lecture=None, slide=None, session=None):
+    def ask(self, question, lecture=None, slide=None, chat=None, model=None):
+        """Start an answer. `chat` continues a saved conversation; returns (seq, chat id)."""
         question = str(question).strip()
         if not question:
             raise ValueError("물어볼 내용을 적어 주세요.")
@@ -75,9 +139,19 @@ class Asker:
         with self.lock:
             if self.reply["running"]:
                 raise RuntimeError("앞의 질문에 답하는 중입니다.")
+        session = None
+        if chat:
+            try:
+                session = self.chats.get(chat).get("session")
+            except KeyError:
+                chat = None
+        chat = str(chat or uuid.uuid4().hex[:12])
+        with self.lock:
+            if self.reply["running"]:
+                raise RuntimeError("앞의 질문에 답하는 중입니다.")
             self.seq += 1
             self.reply = {"seq": self.seq, "running": True, "text": "", "tools": [], "error": None,
-                          "session": session}
+                          "session": session, "chat": chat}
         config = {"mcpServers": {"lecture-notes": {"command": sys.executable, "args": [SERVER]}}}
         cmd = [claude, "-p", question[:4000], "--output-format", "stream-json", "--verbose",
                "--include-partial-messages", "--tools", "", "--strict-mcp-config",
@@ -86,6 +160,7 @@ class Asker:
                "--append-system-prompt", guide(lecture, slide)]
         if session:
             cmd += ["--resume", str(session)]
+        cmd += ["--model", model if model in MODELS else MODELS[0]]
         env = {**os.environ, "PATH": os.pathsep.join([os.environ.get("PATH", "")] +
                                                      [os.path.expanduser(p) for p in PLACES])}
         try:
@@ -94,14 +169,15 @@ class Asker:
         except OSError as e:
             self._set(running=False, error=f"Claude Code를 실행하지 못했습니다: {e}")
             raise RuntimeError(self.reply["error"]) from None
-        threading.Thread(target=self._read, args=(self.proc, self.seq), daemon=True).start()
-        return self.seq
+        turn = {"q": question[:4000], "lecture": lecture, "model": model if model in MODELS else MODELS[0]}
+        threading.Thread(target=self._read, args=(self.proc, self.seq, chat, turn), daemon=True).start()
+        return self.seq, chat
 
     def _set(self, **kw):
         with self.lock:
             self.reply.update(kw)
 
-    def _read(self, proc, seq):
+    def _read(self, proc, seq, chat=None, turn=None):
         final, streamed = None, False
         for line in proc.stdout:
             try:
@@ -152,5 +228,14 @@ class Asker:
                 if final and not final.get("is_error") and not self.reply["text"]:
                     self.reply["text"] = str(final.get("result") or "").strip()
                 self.reply.update(running=False, error=error)
+                done = dict(self.reply)
+            else:
+                done = None
+        if done and chat and turn and (done["text"] or done["error"]):
+            try:
+                self.chats.record(chat, {**turn, "a": done["text"], "tools": done["tools"], "error": done["error"],
+                                         "at": time.time()}, done["session"])
+            except OSError:
+                pass   # the answer is still on screen; only the saved copy is missing
         if self.proc is proc:
             self.proc = None

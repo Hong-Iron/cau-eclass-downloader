@@ -169,7 +169,8 @@ class SettingsTests(StudioCase):
         self.assertEqual(server.clean_sizes("nope"), {})
 
     def test_layout_defaults_and_theme(self):
-        self.assertEqual(server.clean_layout({}), {"doc": "column", "list": "left", "video": "float", "theme": "paper"})
+        self.assertEqual(server.clean_layout({}), {"doc": "column", "list": "left", "video": "float", "theme": "paper",
+                                                       "model": "sonnet"})
         self.assertEqual(server.clean_layout({"theme": "night", "doc": "bad"})["theme"], "night")
         server.save_setting("sizes", {"side": 300})
         server.save_layout({"theme": "forest"})
@@ -264,7 +265,12 @@ class AskTests(unittest.TestCase):
         p = mock.patch.dict(os.environ, {"PATH": self.bin + os.pathsep + os.environ.get("PATH", "")})
         p.start()
         self.addCleanup(p.stop)
-        self.asker = ask.Asker()
+        self.history = os.path.join(self.bin, "chats.json")
+        self.asker = ask.Asker(self.history)
+
+    def args(self):
+        with open(os.path.join(self.bin, "claude.args")) as f:
+            return json.load(f)
 
     def finish(self):
         for _ in range(250):
@@ -289,12 +295,40 @@ class AskTests(unittest.TestCase):
         self.assertTrue(all(a.startswith("mcp__lecture-notes__") for a in allowed))
         self.assertIn("lecture_id=7-c1", args[args.index("--append-system-prompt") + 1])
 
-    def test_follow_up_resumes_and_login_error_is_explained(self):
-        self.asker.ask("LOGIN 확인", session="s-1")
+    def test_default_model_is_sonnet_and_choice_is_passed(self):
+        self.asker.ask("질문")
+        self.finish()
+        self.assertEqual(self.args()[self.args().index("--model") + 1], "sonnet")
+        self.asker.ask("질문", model="opus")
+        self.finish()
+        self.assertEqual(self.args()[self.args().index("--model") + 1], "opus")
+        self.asker.ask("질문", model="gpt")                                  # unknown: back to the default
+        self.finish()
+        self.assertEqual(self.args()[self.args().index("--model") + 1], "sonnet")
+
+    def test_conversations_are_saved_and_continue(self):
+        _, chat = self.asker.ask("CIDR가 뭐야", lecture="7-c1")
+        self.finish()
+        self.assertNotIn("--resume", self.args())
+        rows = self.asker.chats.list()
+        self.assertEqual([(r["id"], r["title"], r["lecture"], r["count"]) for r in rows], [(chat, "CIDR가 뭐야", "7-c1", 1)])
+        _, again = self.asker.ask("더 짧게", chat=chat)
+        self.finish()
+        self.assertEqual(again, chat)
+        self.assertEqual(self.args()[self.args().index("--resume") + 1], "s-1")
+        saved = ask.Asker(self.history).chats.get(chat)                      # survives a restart
+        self.assertEqual([t["q"] for t in saved["turns"]], ["CIDR가 뭐야", "더 짧게"])
+        self.assertEqual(saved["turns"][0]["a"], "CIDR [07:40]")
+        self.asker.chats.delete(chat)
+        self.assertEqual(self.asker.chats.list(), [])
+        _, fresh = self.asker.ask("다시", chat=chat)                          # deleted: starts a new one
+        self.finish()
+        self.assertNotIn("--resume", self.args())
+        self.assertNotEqual(fresh, chat)
+
+    def test_login_error_is_explained_once(self):
+        self.asker.ask("LOGIN 확인")
         state = self.finish()
-        with open(os.path.join(self.bin, "claude.args")) as f:
-            args = json.load(f)
-        self.assertEqual(args[args.index("--resume") + 1], "s-1")
         self.assertIn("로그인", state["error"])
 
     def test_refuses_empty_and_missing_install(self):

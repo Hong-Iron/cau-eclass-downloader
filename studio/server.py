@@ -32,10 +32,12 @@ WEB = os.path.join(STUDIO, "web")
 DOCS = os.path.join(ROOT, "eclass_documents")
 STT_PYTHON = os.path.join(ROOT, "stt-venv", "bin", "python")
 SETTINGS = os.path.join(ROOT, "studio_settings.json")
+CHATS = os.path.join(ROOT, "ask_history.json")   # past questions to Claude; personal, never committed
 LAYOUTS = {"doc": ("column", "auto", "row", "slides", "text"),    # first value is the default
            "list": ("left", "right", "hidden"),
            "video": ("float", "side", "top"),
-           "theme": ("paper", "lilac", "forest", "night")}
+           "theme": ("paper", "lilac", "forest", "night"),
+           "model": ask.MODELS}   # the model "Claude에게 묻기" uses
 SIZES = {"side": (220, 460), "video": (300, 900), "player": (280, 1100), "chat": (300, 700),
          "split": (0.3, 0.7)}  # allowed ranges
 STATIC = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
@@ -536,7 +538,7 @@ def render_print(v, doc, folder):
 def serve(studio, port=0):
     """Start the server on a local port (0 = any free one). Returns (server, url)."""
     token = secrets.token_urlsafe(24)
-    asker = ask.Asker()
+    asker = ask.Asker(CHATS)
     studio.asker = asker
 
     class Handler(BaseHTTPRequestHandler):
@@ -613,6 +615,10 @@ def serve(studio, port=0):
                     return self.reply(200, {**claude_app.status(), "code": asker.status()})
                 if url.path == "/api/ask":
                     return self.reply(200, asker.state())
+                if url.path == "/api/chats":
+                    return self.reply(200, {"chats": asker.chats.list()})
+                if url.path == "/api/chat":
+                    return self.reply(200, asker.chats.get(query["id"][0]))
                 if url.path == "/api/state":
                     return self.reply(200, studio.state())
                 if url.path == "/api/search":
@@ -655,8 +661,11 @@ def serve(studio, port=0):
                 elif self.path == "/api/edit":
                     return self.reply(200, studio.edit(data["id"], data["section"], data["paragraph"], data["text"]))
                 elif self.path == "/api/ask":
-                    return self.reply(200, {"seq": asker.ask(data.get("question", ""), data.get("id"),
-                                                             data.get("slide"), data.get("session"))})
+                    seq, chat = asker.ask(data.get("question", ""), data.get("id"), data.get("slide"),
+                                          data.get("chat"), load_layout()["model"])
+                    return self.reply(200, {"seq": seq, "chat": chat})
+                elif self.path == "/api/chat-delete":
+                    asker.chats.delete(data["id"])
                 elif self.path == "/api/ask-stop":
                     asker.stop()
                 elif self.path == "/api/player":
@@ -667,6 +676,8 @@ def serve(studio, port=0):
                     return self.reply(200, claude_app.disconnect())
                 elif self.path == "/api/check-update":
                     studio.check_update()
+                elif self.path == "/api/open-page":   # only our own fixed addresses, never one from the window
+                    webbrowser.open({"author": updates.AUTHOR_PAGE, "repo": updates.REPO_PAGE}[data["page"]])
                 elif self.path == "/api/open-release":
                     webbrowser.open(studio.update_info["url"])  # built from our own repo address
                 elif self.path == "/api/cancel":

@@ -84,6 +84,14 @@
     <div class="panel">
       <h2>앱 안에서 Claude에게 묻기</h2>
       <p id="code-status" role="status"></p>
+      <div class="choices">
+        <fieldset>
+          <legend>답하는 모델</legend>
+          <label><input type="radio" name="model" value="sonnet"><span>Sonnet <small class="quiet">빠르고 사용량이 적음 (기본)</small></span></label>
+          <label><input type="radio" name="model" value="opus"><span>Opus <small class="quiet">가장 깊게, 사용량이 많음</small></span></label>
+          <label><input type="radio" name="model" value="haiku"><span>Haiku <small class="quiet">가장 빠르고 가벼움</small></span></label>
+        </fieldset>
+      </div>
       <p class="small">이 맥에 설치하고 로그인해 둔 Claude Code(명령줄 도구)를 앱이 대신 실행합니다. API 키는 필요 없고, 질문은 내 Claude 요금제 사용량에서 나갑니다. Claude는 강의 문서를 읽기만 하고 파일이나 명령은 건드릴 수 없습니다.</p>
       <p class="quiet small" id="code-install">설치: 터미널에서 <code>curl -fsSL https://claude.ai/install.sh | bash</code>를 실행한 뒤, <code>claude</code>를 한 번 실행해 로그인하세요.</p>
     </div>
@@ -113,6 +121,14 @@
         <button class="btn btn-ghost" id="release-btn" type="button">릴리스 페이지 열기</button>
       </div>
       <p class="quiet small">앱을 켤 때마다 GitHub에서 최신 버전 번호만 확인합니다. 업데이트는 자동으로 설치되지 않습니다.</p>
+    </div>
+    <div class="panel">
+      <h2>만든 사람</h2>
+      <p><b>@hong-iron</b> <span class="quiet small">· 버그나 바라는 기능은 GitHub에 남겨 주세요.</span></p>
+      <div class="actions">
+        <button class="btn btn-soft" id="author-btn" type="button">GitHub 프로필 열기</button>
+        <button class="btn btn-ghost" id="repo-btn" type="button">프로젝트 페이지 열기</button>
+      </div>
     </div>
     <div class="panel"><h2>버전 기록</h2><div id="history"></div></div>
     <p class="quiet small">중앙대학교 및 e-class 운영사와 관계없는 비공식 도구입니다. 개인 학습용으로만 쓰세요. MIT 라이선스.</p>
@@ -172,11 +188,16 @@
   <div class="splitter split-chat" id="split-chat" role="separator" aria-orientation="vertical" aria-label="Claude 창 너비" tabindex="0"></div>
   <header class="chat-head">
     <h2>Claude에게 묻기</h2>
+    <button class="btn btn-ghost" id="chat-past" type="button" aria-pressed="false" aria-controls="chat-history">지난 대화</button>
     <button class="btn btn-ghost" id="chat-new" type="button">새 대화</button>
     <button class="btn btn-ghost" id="chat-close" type="button" aria-label="Claude 창 닫기">닫기</button>
   </header>
   <p class="quiet small" id="chat-context"></p>
   <div class="chat-log" id="chat-log" aria-live="polite"></div>
+  <div class="chat-history" id="chat-history" hidden>
+    <p class="quiet small" id="chat-history-note"></p>
+    <ul id="chat-history-list"></ul>
+  </div>
   <form class="chat-form" id="chat-form">
     <label class="sr-only" for="chat-input">질문</label>
     <textarea id="chat-input" rows="3" placeholder="예: 이 강의 핵심만 정리해 줘 / 슬라이드 2의 손글씨 풀어 줘"></textarea>

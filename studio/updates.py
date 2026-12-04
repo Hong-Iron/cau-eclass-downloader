@@ -9,6 +9,9 @@ VERSION = "0.3.0"
 REPO = "Hong-Iron/cau-eclass-downloader"
 LATEST_API = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
+AUTHOR = "hong-iron"
+AUTHOR_PAGE = "https://github.com/Hong-Iron"
+REPO_PAGE = f"https://github.com/{REPO}"
 CHANGELOG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "CHANGELOG.md")
 
 
