@@ -50,3 +50,9 @@ tests/*
 docs/*
 !docs/screenshots/
 !docs/screenshots/*.png
+!installer/
+installer/*
+!installer/LectureNotesSetup.cs
+!installer/LectureNotesSetup.manifest
+!installer/build_mac_app.sh
+!.github/workflows/installers.yml

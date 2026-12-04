@@ -1,0 +1,95 @@
+name: Installers
+
+# Double-click installers for people who would rather not paste a command:
+#   LectureNotes-Setup-Windows.exe  runs   irm .../main/install.ps1 | iex   in its own console
+#   LectureNotes-Setup-Mac.zip      holds "강의 노트 설치.app", which opens Terminal and runs install.sh
+# Both download the latest code from main, so they do not need rebuilding for each release.
+# The Windows one is run here on a fresh machine and the installed app is checked end to end.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Attach to this release (e.g. v0.3.0); empty to only build"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build LectureNotes-Setup-Windows.exe (C# compiler that ships with Windows)
+        run: |
+          $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /codepage:65001 /target:exe /platform:x64 /optimize+ `
+            /win32icon:studio\web\logo.ico /win32manifest:installer\LectureNotesSetup.manifest `
+            /out:LectureNotes-Setup-Windows.exe installer\LectureNotesSetup.cs
+          if ($LASTEXITCODE -ne 0) { throw "csc failed" }
+          Get-Item LectureNotes-Setup-Windows.exe | Format-List Name, Length
+
+      - name: Korean OCR language (a Korean Windows has it already)
+        continue-on-error: true
+        run: Add-WindowsCapability -Online -Name "Language.OCR~~~ko-KR~0.0.1.0"
+
+      - name: Run it the way a user does (downloads main from GitHub)
+        env:
+          LECTURE_NOTES_ARGS: "-Yes -NoClaude -NoOpen"
+        run: |
+          .\LectureNotes-Setup-Windows.exe
+          if ($LASTEXITCODE -ne 0) { throw "setup exited with $LASTEXITCODE" }
+
+      - name: Check the installed app
+        run: |
+          $desktop = Join-Path ([Environment]::GetFolderPath("Desktop")) "강의 노트.lnk"
+          if (-not (Test-Path $desktop)) { throw "desktop shortcut missing" }
+          cd ~\LectureNotes
+          .\venv\Scripts\python.exe -c "import webview, playwright; print('app environment ok')"
+          if ($LASTEXITCODE -ne 0) { throw "app environment broken" }
+          .\stt-venv\Scripts\python.exe tests\smoke_windows.py
+          if ($LASTEXITCODE -ne 0) { throw "end to end failed" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup-windows
+          path: LectureNotes-Setup-Windows.exe
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build LectureNotes-Setup-Mac.zip
+        run: installer/build_mac_app.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup-mac
+          path: dist/LectureNotes-Setup-Mac.zip
+
+  release:
+    needs: [windows, mac]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Attach to the release
+        run: |
+          ls -l assets
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "See the README for installation."
+          gh release upload "$TAG" assets/LectureNotes-Setup-Windows.exe assets/LectureNotes-Setup-Mac.zip --clobber

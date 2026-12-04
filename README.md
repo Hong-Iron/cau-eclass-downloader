@@ -28,6 +28,17 @@
 
 아래 한 줄이 앱, 파이썬, ffmpeg, 한국어 음성 인식 모델(약 4.7GB)을 설치하고 앱 바로 가기를 만듭니다. 원하면 앱 안에서 Claude에게 묻기 위한 Claude Code 설치와 로그인까지 이어서 합니다. 관리자 권한은 필요 없습니다.
 
+**설치 파일로 (더블클릭)**
+
+| | 받기 | 실행 |
+|---|---|---|
+| Windows 10/11 (64비트) | [LectureNotes-Setup-Windows.exe](https://github.com/Hong-Iron/cau-eclass-downloader/releases/latest/download/LectureNotes-Setup-Windows.exe) | 더블클릭. “Windows의 PC 보호”가 뜨면 **추가 정보 → 실행** |
+| Mac (Apple Silicon, M1 이상) | [LectureNotes-Setup-Mac.zip](https://github.com/Hong-Iron/cau-eclass-downloader/releases/latest/download/LectureNotes-Setup-Mac.zip) | 압축을 풀고 **강의 노트 설치** 열기. 확인할 수 없다는 경고가 뜨면 **시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기**, 터미널 제어를 물으면 **허용** |
+
+설치 파일은 코드 서명이 없어서 처음 열 때 경고가 나옵니다. 하는 일은 아래 한 줄과 똑같습니다(창을 열어 그 줄을 실행). 경고가 꺼려지면 아래 한 줄을 쓰세요.
+
+**또는 한 줄로**
+
 **Mac (Apple Silicon, M1 이상):** 터미널에 붙여 넣기
 
 ```bash
@@ -42,6 +53,7 @@ irm https://raw.githubusercontent.com/Hong-Iron/cau-eclass-downloader/main/insta
 
 - 사용자 폴더의 `LectureNotes`에 설치되고, 받은 영상과 문서도 그 안에 저장됩니다. 같은 줄을 다시 실행하면 새 버전으로 바뀌고, 받은 영상·문서·설정은 그대로 남습니다.
 - 끝나면 Mac은 응용 프로그램 폴더(Spotlight에서 '강의 노트'), Windows는 바탕 화면과 시작 메뉴에 **강의 노트**가 생깁니다.
+- 설치 파일과 한 줄 설치는 모두 GitHub의 최신 코드를 받아 설치합니다. 설치 파일은 `installer/`에서 GitHub Actions(`.github/workflows/installers.yml`)가 만들고, Windows 설치 파일은 매번 새 Windows에서 실제로 실행해 확인합니다.
 - ZIP으로 받았다면 압축을 풀고 Mac은 `setup_studio.command`(Control-클릭 → 열기), Windows는 `setup_studio.bat`을 실행해도 같습니다.
 - Windows에서 받아 적기는 NVIDIA 그래픽카드가 있으면 그것으로, 없으면 CPU로 합니다. CPU로는 강의 길이보다 오래 걸릴 수 있습니다.
 - 처음 쓰는 컴퓨터에서 Windows 설치 전 과정은 GitHub Actions(`.github/workflows/studio-windows.yml`)가 매번 확인합니다.
