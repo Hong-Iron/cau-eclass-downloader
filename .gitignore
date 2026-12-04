@@ -26,3 +26,15 @@ studio/*
 !studio/web/
 !studio/web/*
 !DESIGN.md
+!CHANGELOG.md
+!studio/updates.py
+!studio/claude_app.py
+!studio/mcp_server.py
+!studio/ask.py
+!studio/ocr.py
+!requirements-stt.txt
+!setup_studio.command
+!tests/
+tests/*
+!tests/test_studio.py
+!tests/test_pipeline.py

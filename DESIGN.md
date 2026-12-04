@@ -1,23 +1,26 @@
 ---
 name: 강의 노트
-description: Lectures laid out like a day plan, one time block per slide
+description: Lectures laid out like a study desk, one block per slide on a time rail
 colors:
-  paper: "#f7f5f0"
-  surface: "#ffffff"
-  ink: "#161613"
-  ink-soft: "#55534e"
-  lilac: "#ebe6ff"
-  lilac-mid: "#d5ccfb"
-  violet: "#7b62e0"
-  violet-deep: "#46388a"
-  line: "#e4e0d8"
-  block-lilac: "#e9e3ff"
-  block-peach: "#ffe5d4"
-  block-mint: "#d9f0e4"
-  block-sky: "#dbeafb"
-  block-butter: "#fbefc4"
-  danger: "#8f2f23"
-  danger-bg: "#fde3dc"
+  paper: "#f6f3ec"
+  surface: "#fffdf8"
+  side: "#ebe6da"
+  ink: "#1b1d24"
+  ink-soft: "#52545d"
+  accent: "#2f4fb5"
+  accent-deep: "#1f3a8a"
+  accent-soft: "#e2e7f7"
+  accent-mid: "#c3cef0"
+  highlighter: "#ffe27a"
+  red-pen: "#e5484d"
+  line: "#e3ded3"
+  block-blue: "#e2e8f6"
+  block-sand: "#f5e5d4"
+  block-sage: "#dbeadd"
+  block-rose: "#f2dfe2"
+  block-butter: "#f4ebc6"
+  danger: "#962a1f"
+  danger-bg: "#fbe0da"
 typography:
   headline:
     fontFamily: "-apple-system, BlinkMacSystemFont, Apple SD Gothic Neo, Pretendard, sans-serif"
@@ -36,13 +39,13 @@ rounded:
   pill: "999px"
 components:
   button-primary:
-    backgroundColor: "{colors.ink}"
+    backgroundColor: "{colors.accent-deep}"
     textColor: "{colors.surface}"
     rounded: "{rounded.pill}"
     padding: "10px 18px"
   button-soft:
-    backgroundColor: "{colors.lilac}"
-    textColor: "{colors.violet-deep}"
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.accent-deep}"
     rounded: "{rounded.pill}"
     padding: "10px 18px"
 ---
@@ -51,16 +54,17 @@ components:
 
 ## Overview
 
-**Creative North Star: "A lecture is a day plan"**
+**Creative North Star: "A study desk"**
 
-Follows Tiimo's design approach without its name, logo or mascot: calm lavender and warm off-white, near-black pill actions, soft rounded blocks, and a vertical time rail. Light theme only.
+Ivory paper, blue-black ink, a yellow highlighter on the paragraph being heard and on search matches, and the professor's red pen in the logo. Soft rounded blocks on a vertical time rail stay from the first (Tiimo-inspired) version, which lives on as the 라일락 theme. The logo is a note page set down askew on an ink-blue tile: a slide with a red underline above three lines of transcript, one highlighted.
 
 ## Colors
 
-- Lilac fills the sidebar and the current step; violet marks progress, time labels and focus.
-- Ink is reserved for the single primary action and the time pills.
-- Five pastel block colours cycle through slides. They separate neighbours and carry no meaning.
-- Mint means done, peach means the video is downloaded, red-tinted means something failed.
+- Four themes share one set of CSS variables: 종이 (default), 라일락, 숲, and 밤 (dark, for late study). Every colour in the app comes from those variables.
+- The accent marks progress, time labels, focus and the current step; the solid accent button is the one primary action per view.
+- Five pale block tones cycle through slides. They separate neighbours and carry no meaning.
+- Highlighter yellow means "here": the paragraph playing, a search match.
+- Green means done, orange means the video is downloaded, red-tinted means something failed.
 
 ## Typography
 
@@ -68,18 +72,20 @@ System Korean sans throughout. Headings are heavy and tight; transcript text run
 
 ## Layout
 
-308px sidebar (260px under 1000px) and one scrolling work area. Document: 68px time rail plus a slide block. From 1180px the slide sits beside its transcript; below that it sits above. In both, the slide stays pinned while its transcript scrolls.
+Sidebar (308px default) and one scrolling work area, with an optional Claude panel docked right (it floats over the page below 1100px). Document: 68px time rail plus a slide block. By default the slide sits above its transcript and stays pinned while the transcript scrolls. Settings (a page of its own, not a popover) holds the theme and the layout choices: side by side, fit to window, slides only, text only; list left, right or hidden; video floating, docked right or on top. Every boundary can be dragged: sidebar, docked video, Claude panel, and the slide/text split in side-by-side mode; the floating video moves by its grip or bar and resizes from its top-left corner. Sizes and position persist.
 
 ## Elevation & Depth
 
-Flat, separated by colour. Shadows mark only the selected lecture and the floating player.
+Flat, separated by colour. Shadows mark only the selected lecture and floating surfaces (player, update notice).
 
 ## Components
 
-- One solid ink button per view; other actions are outlined or lilac.
+- One solid accent button per view; other actions are outlined or soft accent.
 - Four-step track: round markers, a ring for the running step, a check when done.
 - Icons are inline SVG with a 1.9 stroke.
-- Every time label is a button that plays the video from that moment; the player docks bottom right and the paragraph being heard is tinted.
+- Every time label is a button that plays the video from that moment, including times in Claude's answers; the player docks bottom right and the paragraph being heard is highlighted.
+- Paragraphs show a quiet 고치기 control on hover; corrected ones carry a small green 고침 tag that keeps the first wording in its tooltip.
+- The PDF is a print surface of its own: A4, one slide per page, times in a left column, ink on white.
 
 ## Do's and Don'ts
 
@@ -87,3 +93,4 @@ Flat, separated by colour. Shadows mark only the selected lecture and the floati
 - Do say that transcripts are machine output.
 - Don't add a second solid button to a view.
 - Don't use Tiimo's logo, mascot or fonts.
+- Don't hard-code a colour outside the theme variables.

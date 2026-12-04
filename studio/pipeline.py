@@ -4,9 +4,11 @@
 Run with the speech-to-text venv (stt-venv), which has mlx-audio and numpy:
 
     stt-venv/bin/python studio/pipeline.py VIDEO OUTDIR [--hotwords "a,b"] [--limit SEC]
+    stt-venv/bin/python studio/pipeline.py --add-slide-text DOCS   # older documents
 
 Progress is printed as one JSON object per line. The result is OUTDIR/doc.json
-and OUTDIR/frames/NNN.jpg.
+and OUTDIR/frames/NNN.jpg. When macOS Vision is available, each section also
+gets the printed text of its slide ("slide_text"), used for search.
 """
 
 import argparse
@@ -20,6 +22,9 @@ import tempfile
 import wave
 
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ocr  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL = os.path.join(HERE, "models", "qwen3_asr_1.7b_ko")
@@ -142,6 +147,47 @@ def keyframe(video, t, path):
                     "-q:v", "2", path], check=True)
 
 
+def slide_text(path):
+    """Printed text on a keyframe, or [] when it cannot be read. Never stops the document."""
+    if not ocr.available():
+        return []
+    try:
+        return ocr.read_text(path)
+    except Exception:
+        return []
+
+
+def add_slide_text(root):
+    """Give documents made before slide text existed their slide text. Prints how many it updated."""
+    if not ocr.available():
+        emit(stage="done", updated=0)
+        return
+    updated = 0
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if not d.endswith(".part")]
+        if "doc.json" not in files:
+            continue
+        path = os.path.join(folder, "doc.json")
+        try:
+            before = os.stat(path).st_mtime_ns
+            with open(path, encoding="utf-8") as f:
+                doc = json.load(f)
+            if all("slide_text" in s for s in doc["sections"]):
+                continue
+            for s in doc["sections"]:
+                s["slide_text"] = slide_text(os.path.join(folder, s["image"]))
+            with open(path + ".tmp", "w", encoding="utf-8") as f:
+                json.dump(doc, f, ensure_ascii=False, indent=1)
+            if os.stat(path).st_mtime_ns != before:   # rebuilt meanwhile: keep the new one
+                os.remove(path + ".tmp")
+                continue
+            os.replace(path + ".tmp", path)
+            updated += 1
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    emit(stage="done", updated=updated)
+
+
 def run(video, outdir, hotwords, limit):
     if not os.path.exists(os.path.join(MODEL, "model.safetensors")):
         raise RuntimeError(f"전사 모델이 없습니다: {MODEL}")
@@ -156,9 +202,12 @@ def run(video, outdir, hotwords, limit):
 
     emit(stage="frames", done=0, total=len(starts))
     ends = starts[1:] + [total]
+    texts = []
     for i, (a, b) in enumerate(zip(starts, ends)):
         # The last moment of a slide carries all of the handwriting.
-        keyframe(video, max(a, b - 1.5), os.path.join(work, "frames", f"{i + 1:03d}.jpg"))
+        image = os.path.join(work, "frames", f"{i + 1:03d}.jpg")
+        keyframe(video, max(a, b - 1.5), image)
+        texts.append(slide_text(image))
         emit(stage="frames", done=i + 1, total=len(starts))
 
     emit(stage="load")
@@ -184,7 +233,8 @@ def run(video, outdir, hotwords, limit):
                 if text:
                     parts.append({"t": cuts[i] + offset, "text": text})
             emit(stage="text", done=int(min(total, cuts[i] + offset + len(chunk) / SR)), total=int(total))
-        sections.append({"start": a, "end": b, "image": f"frames/{i + 1:03d}.jpg", "paragraphs": parts})
+        sections.append({"start": a, "end": b, "image": f"frames/{i + 1:03d}.jpg", "slide_text": texts[i],
+                         "paragraphs": parts})
 
     with open(os.path.join(work, "doc.json"), "w", encoding="utf-8") as f:
         json.dump({"video": video, "duration": total, "partial": bool(limit), "hotwords": hotwords,
@@ -195,6 +245,9 @@ def run(video, outdir, hotwords, limit):
 
 
 def main():
+    if sys.argv[1:2] == ["--add-slide-text"] and len(sys.argv) == 3:
+        add_slide_text(sys.argv[2])
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument("video")
     ap.add_argument("outdir")

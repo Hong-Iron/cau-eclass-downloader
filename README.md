@@ -79,7 +79,7 @@ eclass_downloads/
 - 아이디·비밀번호는 이 프로그램이 읽거나 저장하지 않습니다. 로그인은 브라우저 창에서 직접 합니다.
 - 로그인 세션은 프로그램 옆 `.browser_profile` 폴더(전용 브라우저 프로필)에 남습니다. **이 폴더와 `videos.json`(내 수강 목록)은 다른 사람에게 보내지 마세요.** 이 저장소의 `.gitignore`는 둘 다 올라가지 않도록 막아 둡니다.
 - 평소 쓰는 Chrome의 프로필·쿠키는 건드리지 않습니다.
-- 모든 요청은 e-class 서버와 영상 서버로만 갑니다. 외부로 보내는 데이터는 없습니다.
+- 모든 요청은 e-class 서버와 영상 서버로만 갑니다. 외부로 보내는 데이터는 없습니다. 예외로 **강의 노트** 앱은 시작할 때 GitHub에 최신 버전 번호를 묻고(개인 정보는 보내지 않습니다), Claude에게 물을 때(앱 안에서 또는 연결한 Claude 앱에서) Claude가 읽은 강의의 글과 슬라이드가 Anthropic으로 전송됩니다.
 
 ## 주의사항
 
@@ -102,17 +102,29 @@ eclass_downloads/
 
 로그인 → 영상 받기 → 키프레임 → 글로 옮기기를 한 창에서 하고, 슬라이드마다 화면(1280×720)과 그때 한 말을 나란히 읽는 앱입니다.
 
-준비(한 번만):
+준비(한 번만): `setup_studio.command`를 더블클릭합니다. ffmpeg, 앱 환경(`venv`), 받아 적기 환경(`stt-venv`, mlx-audio와 슬라이드 글자 읽기), 한국어 음성 인식 모델 [TeamUNIVA/qwen3_asr_1.7b_ko](https://huggingface.co/TeamUNIVA/qwen3_asr_1.7b_ko)(약 4.7GB, `models/qwen3_asr_1.7b_ko/`)를 차례로 설치합니다. Homebrew가 있어야 하고, 다시 실행해도 끝난 단계는 건너뜁니다.
 
-```bash
-brew install ffmpeg
-venv/bin/pip install -r requirements.txt -r requirements-studio.txt
-uv venv --python 3.12 stt-venv && uv pip install --python stt-venv/bin/python 'mlx-audio[stt]'
-```
+실행: `run_studio.command`를 더블클릭합니다. 문서는 `eclass_documents/`에 저장됩니다.
 
-전사 모델 [TeamUNIVA/qwen3_asr_1.7b_ko](https://huggingface.co/TeamUNIVA/qwen3_asr_1.7b_ko)(약 4.7GB)는 `models/qwen3_asr_1.7b_ko/`에 둡니다.
+- **읽기와 재생:** 슬라이드마다 화면(1280×720, 손글씨 포함)과 그때 한 말이 놓입니다. 시각(또는 **이 슬라이드부터 재생**)을 누르면 받아 둔 영상이 그 부분부터 나오고, 듣고 있는 문단에 형광펜이 칠해집니다. 스페이스로 재생과 멈춤을 바꿉니다.
+- **찾기:** 위쪽 찾기 칸(⌘F)은 모든 강의의 받아 적은 말과 슬라이드 글자에서 찾습니다. 띄어쓰기는 무시합니다. 음성 인식은 영어 용어를 한글로 적기도 해서(CIDR → 사이더) 슬라이드 글자도 함께 찾습니다.
+- **고치기:** 문단 위에 마우스를 올려 **고치기**를 누르면 글을 바로잡을 수 있습니다(⌘Enter 저장). 처음 받아 적은 글은 따로 남아서 되돌릴 수 있습니다. 문서를 다시 만들면 고친 글은 사라집니다.
+- **PDF로 저장:** 출력용 A4 PDF를 만듭니다. 슬라이드 한 장이 한 쪽 위에, 그때 한 말이 아래에 시각과 함께 들어갑니다. Chrome이 필요합니다.
+- **여러 강의:** 작업 중에 다른 강의의 문서 만들기를 누르면 대기열에 들어가 차례로 만들어집니다. 왼쪽의 **문서 없는 강의 모두 만들기**로 과목 전체를 한 번에 넣을 수 있습니다. 작업하는 동안 맥이 잠들지 않고, 하나씩 끝날 때마다 알림이 옵니다.
+- **설정:** 왼쪽 아래 **설정**에서 테마(종이, 라일락, 숲, 밤)와 문서 모양(기본: 슬라이드 아래 글), 강의 목록 위치, 영상 위치를 고릅니다. 강의 목록, 영상, Claude 창, 슬라이드와 글 사이 경계는 끌어서 크기를 바꿀 수 있고, 띄운 영상 창은 위쪽 손잡이나 아래 막대를 끌어 옮깁니다(손잡이 두 번 누르면 제자리, 왼쪽 위 모서리로 크기).
 
-실행: `run_studio.command`를 더블클릭합니다. 문서는 `eclass_documents/`에 저장되고, 시각(또는 **이 슬라이드부터 재생**)을 누르면 받아 둔 영상이 그 부분부터 나옵니다. **HTML로 저장**을 누르면 이미지가 포함된 파일 하나가 만들어집니다. 전사는 이 맥 안에서만 이루어집니다. 음성 인식 결과에는 오류가 있을 수 있습니다.
+전사와 슬라이드 글자 읽기는 이 맥 안에서만 이루어집니다. 음성 인식 결과에는 오류가 있을 수 있습니다.
+
+### Claude에게 묻기 (선택)
+
+두 가지 방법이 있고, 둘 다 API 키가 필요 없습니다. Claude는 강의 목록 보기, 받아 적은 글 읽기, 슬라이드 보기, 찾기만 할 수 있고 아무것도 바꾸지 않습니다.
+
+1. **앱 안에서:** 오른쪽 위 **Claude에게 묻기**. 이 맥에 [Claude Code](https://docs.claude.com/en/docs/claude-code/setup)를 설치하고(`curl -fsSL https://claude.ai/install.sh | bash`) 터미널에서 `claude`를 한 번 실행해 로그인해 두면, 앱이 그 Claude Code를 대신 실행합니다(`claude -p`, 강의 읽기 도구만 허용, 셸·파일·웹 도구는 끔). 질문은 내 Claude 요금제 사용량에서 나갑니다. 지금 보는 강의와 슬라이드를 기준으로 답하고, 답 속 시각을 누르면 그 부분부터 재생됩니다.
+2. **Claude 데스크톱 앱에서:** **설정 → Claude 데스크톱 앱 연결 → Claude 앱에 연결**을 누르면 Claude 앱 설정(`claude_desktop_config.json`)에 `lecture-notes` MCP 서버가 추가됩니다. 이전 설정 파일은 `.bak`으로 남기고 다른 항목은 건드리지 않습니다. Claude 앱을 완전히 끄고(⌘Q) 다시 켠 뒤 “강의 노트에서 컴퓨터통신 4장-8을 요약해 줘”처럼 물어보세요. 프로젝트 폴더를 옮겼다면 다시 연결해야 합니다.
+
+Claude에게 물으면 Claude가 읽은 글과 슬라이드가 **Anthropic으로 전송됩니다.** 강의 자료의 저작권과 수업 규정을 확인하고 쓰세요. 이 기능은 내 컴퓨터에서 내 Claude 계정으로 쓰는 개인 학습용입니다.
+
+앱을 켤 때마다 GitHub 릴리스에서 최신 버전 번호를 확인하고, 새 버전이 있으면 알려 줍니다(개인 정보는 보내지 않습니다). 설치는 자동으로 하지 않습니다. 버전 기록은 [CHANGELOG.md](CHANGELOG.md)와 앱의 **정보** 화면에 있습니다. 새 버전을 낼 때는 `studio/updates.py`의 `VERSION`과 `CHANGELOG.md`를 고친 뒤 `v` 태그로 릴리스합니다.
 
 ## 개발
 
@@ -120,6 +132,8 @@ uv venv --python 3.12 stt-venv && uv pip install --python stt-venv/bin/python 'm
 - `eclass_refresh.py` — 로그인된 브라우저로 영상 목록 수집 → `videos.json`
 - `eclass_video_downloader.py` — 영상 주소 확인, 저장 경로 규칙, 명령줄 다운로더(`--check`로 주소만 확인)
 - Windows 빌드: `.github/workflows/build-windows.yml` (GitHub Actions, 태그 `v*`를 푸시하면 Release에 올라갑니다)
+- 강의 노트: `eclass_studio.py`(창) → `studio/server.py`(로컬 서버, 대기열, 찾기, 고치기, PDF), `studio/pipeline.py`(키프레임, 슬라이드 글자, 전사), `studio/ocr.py`, `studio/ask.py`(Claude Code 실행), `studio/mcp_server.py`(읽기 전용 MCP), `studio/web/`(화면)
+- 테스트: `venv/bin/python -m unittest discover -s tests`, 슬라이드 감지는 `stt-venv/bin/python -m unittest discover -s tests -p "test_pipeline.py"`. 가짜 작업과 임시 폴더만 쓰고 아무것도 받거나 보내지 않습니다.
 
 ## 라이선스
 

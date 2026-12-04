@@ -31,6 +31,8 @@ def main():
     port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 0
     httpd, url = backend.serve(studio, port)
     studio.check_login()
+    studio.check_update()   # every start
+    studio.add_slide_text()  # documents made before slide text existed
     try:
         if "--no-window" in sys.argv:
             print(url, flush=True)
@@ -39,9 +41,17 @@ def main():
         else:
             import webview
 
-            webview.create_window("강의 노트", url, width=1280, height=840, min_size=(900, 620),
-                                  text_select=True, background_color="#F7F5F0")
-            webview.start(set_dock_icon)
+            window = webview.create_window("강의 노트", url, width=1280, height=840, min_size=(900, 620),
+                                           text_select=True, background_color="#F6F3EC")
+
+            def closing():
+                # ask only while a lecture is being downloaded or turned into a document
+                window.confirm_close = studio.busy() or bool(studio.queue)
+
+            window.events.closing += closing
+            webview.start(set_dock_icon, localization={
+                "global.quitConfirmation": "강의를 받거나 문서를 만드는 중입니다. 창을 닫으면 작업이 멈춥니다. 닫을까요?",
+                "global.quit": "닫기", "global.cancel": "계속 작업"})
     except KeyboardInterrupt:
         pass
     finally:

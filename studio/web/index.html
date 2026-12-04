@@ -7,7 +7,7 @@
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="app.css">
 </head>
-<body class="app">
+<body class="app" data-theme="paper" data-doc="column" data-list="left" data-video="float">
 <aside class="side" aria-label="강의 목록">
   <div class="brand"><img src="logo.svg" alt="" width="38" height="38">강의 노트</div>
   <div class="account">
@@ -20,11 +20,113 @@
     <select id="term"></select>
     <label class="sr-only" for="course">과목</label>
     <select id="course"></select>
+    <button class="btn btn-ghost bulk" id="bulk-btn" type="button" hidden></button>
   </div>
   <nav id="list" class="list"></nav>
+  <div class="side-foot">
+    <button class="foot-link" id="settings-btn" type="button" aria-pressed="false">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>설정</button>
+    <button class="foot-link" id="about-btn" type="button" aria-pressed="false"><span>정보</span><span id="version-tag"></span></button>
+  </div>
+  <div class="splitter split-side" id="split-side" role="separator" aria-orientation="vertical" aria-label="강의 목록 너비" tabindex="0"></div>
 </aside>
 
 <main class="main" id="main">
+<div class="viewbar">
+  <form class="search" id="search-form" role="search">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+    <label class="sr-only" for="search">모든 강의에서 찾기</label>
+    <input id="search" type="search" placeholder="모든 강의에서 찾기" title="받아 적은 말과 슬라이드 글자에서 찾습니다 (⌘F)" autocomplete="off" enterkeyhint="search">
+  </form>
+  <button class="btn btn-soft ask-toggle" id="ask-btn" type="button" aria-pressed="false" aria-controls="chat">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H10l-5 4z"/></svg>Claude에게 묻기</button>
+</div>
+
+  <section class="page" id="settings" aria-labelledby="settings-title" hidden>
+    <header class="page-head">
+      <h1 id="settings-title" tabindex="-1">설정</h1>
+      <button class="btn btn-ghost page-close" type="button">돌아가기</button>
+    </header>
+    <div class="panel" id="layout-form">
+      <h2>테마</h2>
+      <div class="themes" role="radiogroup" aria-label="테마">
+        <label class="theme" data-swatch="paper"><input type="radio" name="theme" value="paper"><span class="swatch" aria-hidden="true"><i></i><i></i><i></i></span><b>종이</b><small>밝은 종이와 파란 잉크</small></label>
+        <label class="theme" data-swatch="lilac"><input type="radio" name="theme" value="lilac"><span class="swatch" aria-hidden="true"><i></i><i></i><i></i></span><b>라일락</b><small>부드러운 보라</small></label>
+        <label class="theme" data-swatch="forest"><input type="radio" name="theme" value="forest"><span class="swatch" aria-hidden="true"><i></i><i></i><i></i></span><b>숲</b><small>차분한 초록</small></label>
+        <label class="theme" data-swatch="night"><input type="radio" name="theme" value="night"><span class="swatch" aria-hidden="true"><i></i><i></i><i></i></span><b>밤</b><small>어두운 방에서</small></label>
+      </div>
+      <h2>화면 배치</h2>
+      <div class="choices">
+        <fieldset>
+          <legend>문서</legend>
+          <label><input type="radio" name="doc" value="column"><span>슬라이드 아래 글</span></label>
+          <label><input type="radio" name="doc" value="row"><span>슬라이드 옆에 글</span></label>
+          <label><input type="radio" name="doc" value="auto"><span>창 크기에 맞춤</span></label>
+          <label><input type="radio" name="doc" value="slides"><span>슬라이드만 모아보기</span></label>
+          <label><input type="radio" name="doc" value="text"><span>글만 읽기</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>강의 목록</legend>
+          <label><input type="radio" name="list" value="left"><span>왼쪽</span></label>
+          <label><input type="radio" name="list" value="right"><span>오른쪽</span></label>
+          <label><input type="radio" name="list" value="hidden"><span>숨기기</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>영상</legend>
+          <label><input type="radio" name="video" value="float"><span>띄우기 (끌어서 옮기기)</span></label>
+          <label><input type="radio" name="video" value="side"><span>오른쪽에 고정</span></label>
+          <label><input type="radio" name="video" value="top"><span>위에 고정</span></label>
+        </fieldset>
+      </div>
+      <p class="quiet small">강의 목록, 영상, Claude 창, 슬라이드와 글 사이의 경계를 끌어 크기를 바꿀 수 있습니다. 고른 배치와 크기는 다음에 켜도 유지됩니다.</p>
+      <div class="actions"><button class="btn btn-ghost" id="sizes-reset" type="button">크기 처음대로</button></div>
+    </div>
+    <div class="panel">
+      <h2>앱 안에서 Claude에게 묻기</h2>
+      <p id="code-status" role="status"></p>
+      <p class="small">이 맥에 설치하고 로그인해 둔 Claude Code(명령줄 도구)를 앱이 대신 실행합니다. API 키는 필요 없고, 질문은 내 Claude 요금제 사용량에서 나갑니다. Claude는 강의 문서를 읽기만 하고 파일이나 명령은 건드릴 수 없습니다.</p>
+      <p class="quiet small" id="code-install">설치: 터미널에서 <code>curl -fsSL https://claude.ai/install.sh | bash</code>를 실행한 뒤, <code>claude</code>를 한 번 실행해 로그인하세요.</p>
+    </div>
+    <div class="panel">
+      <h2>Claude 데스크톱 앱 연결</h2>
+      <p id="claude-status" role="status"></p>
+      <div class="actions">
+        <button class="btn btn-soft" id="claude-on" type="button" hidden>Claude 앱에 연결</button>
+        <button class="btn btn-ghost" id="claude-off" type="button" hidden>연결 해제</button>
+      </div>
+      <p class="small">연결하면 Claude 데스크톱 앱에서도 강의 문서(받아 적은 글, 슬라이드)를 읽을 수 있습니다. 연결한 뒤 Claude 앱을 완전히 끄고(⌘Q) 다시 켜세요.</p>
+    </div>
+    <p class="quiet small">Claude에게 물으면 Claude가 읽은 강의 글과 슬라이드가 Anthropic으로 전송됩니다. 강의 자료의 저작권과 수업 규정을 확인해 주세요.</p>
+  </section>
+
+  <section class="page" id="about" aria-labelledby="about-title" hidden>
+    <header class="page-head">
+      <img src="logo.svg" alt="" width="72" height="72">
+      <div><h1 id="about-title" tabindex="-1">강의 노트</h1><p class="quiet" id="about-version"></p></div>
+      <button class="btn btn-ghost page-close" type="button">돌아가기</button>
+    </header>
+    <div class="panel">
+      <h2>업데이트</h2>
+      <p id="update-status" role="status"></p>
+      <div class="actions">
+        <button class="btn btn-soft" id="check-btn" type="button">업데이트 확인</button>
+        <button class="btn btn-ghost" id="release-btn" type="button">릴리스 페이지 열기</button>
+      </div>
+      <p class="quiet small">앱을 켤 때마다 GitHub에서 최신 버전 번호만 확인합니다. 업데이트는 자동으로 설치되지 않습니다.</p>
+    </div>
+    <div class="panel"><h2>버전 기록</h2><div id="history"></div></div>
+    <p class="quiet small">중앙대학교 및 e-class 운영사와 관계없는 비공식 도구입니다. 개인 학습용으로만 쓰세요. MIT 라이선스.</p>
+  </section>
+
+  <section class="page results" id="results" aria-labelledby="results-title" hidden>
+    <header class="page-head">
+      <div><h1 id="results-title" tabindex="-1"></h1><p class="quiet small" id="results-note"></p></div>
+      <button class="btn btn-ghost page-close" type="button">돌아가기</button>
+    </header>
+    <div id="results-list"></div>
+  </section>
+
+  <div id="work">
   <header class="head" id="head" hidden>
     <div class="head-title">
       <h1 id="title"></h1>
@@ -32,7 +134,7 @@
     </div>
     <div class="actions">
       <button class="btn btn-ghost" id="download-btn" type="button">영상만 받기</button>
-      <button class="btn btn-ghost" id="export-btn" type="button">HTML로 저장</button>
+      <button class="btn btn-ghost" id="export-btn" type="button">PDF로 저장</button>
       <button class="btn btn-solid" id="make-btn" type="button">문서 만들기</button>
     </div>
   </header>
@@ -54,7 +156,7 @@
   <section class="setup" id="setup" hidden>
     <label for="hotwords">전공 용어 <span class="quiet">(선택, 쉼표로 구분)</span></label>
     <input id="hotwords" type="text" placeholder="예: 체크섬, 에코, 단편화" autocomplete="off">
-    <p class="quiet small">받아 적을 때 참고하지만 그래도 틀릴 수 있습니다. 1시간 강의는 10분 넘게 걸립니다.</p>
+    <p class="quiet small" id="setup-note">받아 적을 때 참고하지만 그래도 틀릴 수 있습니다. 1시간 강의는 10분 넘게 걸립니다.</p>
   </section>
 
   <article class="doc" id="doc"></article>
@@ -63,20 +165,59 @@
     <h2 id="empty-title">왼쪽에서 강의를 골라 주세요</h2>
     <p class="quiet" id="empty-text">슬라이드마다 화면 한 장과 그때 한 말이 나란히 놓입니다.</p>
   </div>
+  </div>
 </main>
 
+<aside class="chat" id="chat" aria-label="Claude에게 묻기" hidden>
+  <div class="splitter split-chat" id="split-chat" role="separator" aria-orientation="vertical" aria-label="Claude 창 너비" tabindex="0"></div>
+  <header class="chat-head">
+    <h2>Claude에게 묻기</h2>
+    <button class="btn btn-ghost" id="chat-new" type="button">새 대화</button>
+    <button class="btn btn-ghost" id="chat-close" type="button" aria-label="Claude 창 닫기">닫기</button>
+  </header>
+  <p class="quiet small" id="chat-context"></p>
+  <div class="chat-log" id="chat-log" aria-live="polite"></div>
+  <form class="chat-form" id="chat-form">
+    <label class="sr-only" for="chat-input">질문</label>
+    <textarea id="chat-input" rows="3" placeholder="예: 이 강의 핵심만 정리해 줘 / 슬라이드 2의 손글씨 풀어 줘"></textarea>
+    <div class="chat-actions">
+      <span class="quiet small">⌘Enter로 보내기</span>
+      <button class="btn btn-ghost" id="chat-stop" type="button" hidden>멈추기</button>
+      <button class="btn btn-soft" id="chat-send" type="submit">보내기</button>
+    </div>
+  </form>
+</aside>
+
+<aside class="toast" id="toast" role="alert" hidden>
+  <p id="toast-text"></p>
+  <div class="actions">
+    <button class="btn btn-solid" id="toast-open" type="button">업데이트 보기</button>
+    <button class="btn btn-ghost" id="toast-later" type="button">나중에</button>
+  </div>
+</aside>
+
 <section class="player" id="player" aria-label="강의 영상" hidden>
+  <div class="splitter split-video" id="split-video" role="separator" aria-orientation="vertical" aria-label="영상 너비" tabindex="0"></div>
+  <div class="player-grip" id="grip" tabindex="0" role="button" aria-label="영상 창 옮기기: 끌거나 방향키로 움직입니다. 두 번 누르거나 Home 키로 제자리" title="끌어서 옮기기 · 두 번 누르면 제자리"></div>
   <video id="video" controls playsinline preload="metadata"></video>
   <div class="player-bar">
     <span class="player-note" id="player-note" role="status"></span>
     <button class="btn btn-soft" id="back-btn" type="button">10초 뒤로</button>
     <button class="btn btn-soft" id="forward-btn" type="button">10초 앞으로</button>
-    <button class="btn btn-soft" id="size-btn" type="button" aria-pressed="false">크게</button>
     <button class="btn btn-ghost" id="close-btn" type="button">닫기</button>
   </div>
+  <div class="player-resize" id="player-resize" role="separator" aria-label="영상 창 크기: 끌거나 방향키로 바꿉니다" tabindex="0" title="끌어서 크기 바꾸기"></div>
 </section>
 
 <dialog id="zoom" aria-label="슬라이드 크게 보기"><div id="zoom-body"></div><form method="dialog"><button class="btn btn-solid">닫기</button></form></dialog>
+<dialog id="bulk" class="confirm" aria-labelledby="bulk-title">
+  <h2 id="bulk-title"></h2>
+  <p id="bulk-text"></p>
+  <form method="dialog" class="actions">
+    <button class="btn btn-ghost" value="no">취소</button>
+    <button class="btn btn-solid" value="yes" id="bulk-yes">대기열에 넣기</button>
+  </form>
+</dialog>
 <script src="app.js"></script>
 </body>
 </html>
