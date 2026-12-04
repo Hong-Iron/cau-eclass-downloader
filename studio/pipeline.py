@@ -31,7 +31,9 @@ MODEL = os.path.join(HERE, "models", "qwen3_asr_1.7b_ko")
 SR = 16000
 W, H = 640, 360          # size used to compare frames
 INK_MAX = 150            # a pixel is "printed ink" when R, G and B are all below this
-LOST = 0.40              # share of a slide's printed ink that must vanish to count as a new slide
+LOST = 0.15              # share of a slide's printed ink that must vanish to count as a new slide
+                         # (0.40 missed slides that share a title and footer and change one line;
+                         #  checked on 4 컴퓨터통신 lectures and a 논리회로 one: no extra slides down to 0.15)
 MIN_SLIDE = 6            # seconds; shorter stretches are merged into the neighbour
 
 

@@ -35,6 +35,15 @@ class SlideTests(unittest.TestCase):
         self.assertFalse(pipeline.changed(a, b))
         self.assertTrue(pipeline.changed(a, slide(2)))
 
+    def test_same_title_and_footer_with_new_body_is_a_change(self):
+        frame = np.zeros((pipeline.H, pipeline.W), bool)
+        frame[10:30, 20:400] = True                     # the title both slides share
+        frame[pipeline.H - 14:pipeline.H - 6, 20:620] = True   # and the footer
+        a, b = frame.copy(), frame.copy()
+        a[80:90, 40:300] = True                         # one bullet line each, in different places
+        b[120:130, 40:280] = True
+        self.assertTrue(pipeline.changed(a, b))
+
     def test_change_must_hold_for_two_samples(self):
         a, b = slide(1), slide(2)
         starts, n = pipeline.find_slides([a, a, b, a, a, a, b, b, b])   # one-frame flash at 2 is ignored
