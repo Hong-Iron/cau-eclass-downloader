@@ -46,3 +46,7 @@ tests/*
 !requirements-stt-windows.txt
 !.github/workflows/studio-windows.yml
 !tests/smoke_windows.py
+!docs/
+docs/*
+!docs/screenshots/
+!docs/screenshots/*.png
