@@ -23,8 +23,12 @@ try {
         Write-Host "Downloading Lecture Notes ($Repo, $Branch)"
         $zip = Join-Path $tmp "app.zip"
         Invoke-WebRequest -UseBasicParsing "https://codeload.github.com/$Repo/zip/refs/heads/$Branch" -OutFile $zip
-        Expand-Archive -Path $zip -DestinationPath $tmp
-        $src = (Get-ChildItem -Directory $tmp | Select-Object -First 1).FullName
+        # .NET directly, not Expand-Archive: Windows PowerShell started from PowerShell 7 inherits
+        # its module path and loads an Expand-Archive that does not work in 5.1
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $out = Join-Path $tmp "src"
+        [IO.Compression.ZipFile]::ExtractToDirectory($zip, $out)
+        $src = (Get-ChildItem -Directory $out | Select-Object -First 1).FullName
     }
     New-Item -ItemType Directory -Force -Path $Dir | Out-Null
     # copy over the old version; your downloads, documents and settings are not in the download

@@ -33,6 +33,8 @@ static class Setup
             ProcessStartInfo info = new ProcessStartInfo("powershell.exe",
                 "-NoProfile -ExecutionPolicy Bypass -Command \"irm " + Install + " | iex\"");
             info.UseShellExecute = false;   // same console window, so its questions can be answered here
+            // a module path left by PowerShell 7 breaks Windows PowerShell's own modules; it rebuilds the default
+            info.EnvironmentVariables.Remove("PSModulePath");
             using (Process p = Process.Start(info))
             {
                 p.WaitForExit();
