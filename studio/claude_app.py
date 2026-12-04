@@ -10,7 +10,11 @@ import shutil
 import sys
 
 NAME = "lecture-notes"
-CONFIG = os.path.expanduser("~/Library/Application Support/Claude/claude_desktop_config.json")
+if sys.platform == "win32":
+    CONFIG = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~/AppData/Roaming")), "Claude",
+                          "claude_desktop_config.json")
+else:
+    CONFIG = os.path.expanduser("~/Library/Application Support/Claude/claude_desktop_config.json")
 SERVER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mcp_server.py")
 
 

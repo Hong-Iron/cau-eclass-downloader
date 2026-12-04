@@ -38,3 +38,11 @@ studio/*
 tests/*
 !tests/test_studio.py
 !tests/test_pipeline.py
+!install.sh
+!install.ps1
+!setup_studio.ps1
+!setup_studio.bat
+!run_studio.bat
+!requirements-stt-windows.txt
+!.github/workflows/studio-windows.yml
+!tests/smoke_windows.py

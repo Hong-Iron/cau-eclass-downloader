@@ -1,0 +1,67 @@
+name: Lecture Notes on Windows
+
+# Installs the app the way a user does (install.ps1), runs the tests, then makes a real
+# document from a short synthetic lecture on the runner's CPU.
+on:
+  push:
+    branches: [main, lecture-studio]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  install-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore the speech model (4.7GB)
+        id: model
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/LectureNotes/models
+          key: qwen3-asr-1.7b-ko-v1
+
+      - name: Korean OCR language (a Korean Windows has it already)
+        continue-on-error: true
+        run: Add-WindowsCapability -Online -Name "Language.OCR~~~ko-KR~0.0.1.0"
+
+      - name: Install with install.ps1 (from this checkout)
+        env:
+          LECTURE_NOTES_SOURCE: ${{ github.workspace }}
+          LECTURE_NOTES_ARGS: "-Yes -WithClaude -NoOpen"
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
+
+      - name: Keep the speech model for the next run
+        if: steps.model.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/LectureNotes/models
+          key: qwen3-asr-1.7b-ko-v1
+
+      - name: Install again (update keeps everything, skips finished steps)
+        env:
+          LECTURE_NOTES_SOURCE: ${{ github.workspace }}
+          LECTURE_NOTES_ARGS: "-Yes -NoOpen"
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
+
+      - name: Shortcuts
+        run: |
+          $desktop = Join-Path ([Environment]::GetFolderPath("Desktop")) "강의 노트.lnk"
+          $menu = Join-Path ([Environment]::GetFolderPath("Programs")) "강의 노트.lnk"
+          if (-not (Test-Path $desktop) -or -not (Test-Path $menu)) { throw "shortcut missing" }
+          Write-Host "PASS shortcuts"
+
+      - name: App tests
+        run: cd ~\LectureNotes; .\venv\Scripts\python.exe -m unittest tests.test_studio -v
+
+      - name: Slide detection tests
+        run: cd ~\LectureNotes; .\stt-venv\Scripts\python.exe -m unittest tests.test_pipeline -v
+
+      - name: End to end (video to document, app server, Claude Code)
+        run: cd ~\LectureNotes; .\stt-venv\Scripts\python.exe tests\smoke_windows.py

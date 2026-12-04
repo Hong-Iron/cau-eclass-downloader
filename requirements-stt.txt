@@ -1,3 +1,5 @@
-# Speech-to-text environment (stt-venv, Python 3.12, Apple Silicon only)
+# Speech-to-text environment (stt-venv, Python 3.12) on a Mac with Apple Silicon
 mlx-audio[stt]>=0.6.9
 pyobjc-framework-Vision>=10   # reads the printed text on slides (macOS Vision, on-device)
+imageio-ffmpeg>=0.5           # ffmpeg without Homebrew
+huggingface_hub[cli]>=0.30    # downloads the speech model

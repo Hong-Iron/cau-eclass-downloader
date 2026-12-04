@@ -1,7 +1,7 @@
 /* The PDF: A4, one slide per page with its words, ink-friendly. */
 @page { size: A4; }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; color: #1b1d24; font: 10.5pt/1.7 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+body { margin: 0; color: #1b1d24; font: 10.5pt/1.7 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
 .cover { padding: 4mm 0 6mm; border-bottom: 1.5pt solid #1f3a8a; margin-bottom: 6mm; }
 h1 { margin: 1mm 0 2mm; font-size: 20pt; line-height: 1.25; letter-spacing: -.02em; color: #1f3a8a; }
 .sub { margin: 0 0 2mm; font-size: 11pt; }

@@ -20,7 +20,7 @@ STUDIO = os.path.dirname(os.path.abspath(__file__))
 SERVER = os.path.join(STUDIO, "mcp_server.py")
 TOOLS = ("list_lectures", "read_lecture", "get_slide", "search_lectures")
 PLACES = ("~/.local/bin", "~/.claude/local", "/opt/homebrew/bin", "/usr/local/bin", "~/.npm-global/bin",
-          "~/.bun/bin", "~/.volta/bin")
+          "~/.bun/bin", "~/.volta/bin", "~/AppData/Roaming/npm")   # the last one: Windows npm installs
 INSTALL = "https://docs.claude.com/en/docs/claude-code/setup"
 MODELS = ("sonnet", "opus", "haiku")   # Claude Code model aliases; the first is the default
 KEEP = 200                             # past conversations kept on disk
@@ -165,7 +165,9 @@ class Asker:
                                                      [os.path.expanduser(p) for p in PLACES])}
         try:
             self.proc = subprocess.Popen(cmd, cwd=self.workdir, env=env, stdin=subprocess.DEVNULL,
-                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                         encoding="utf-8", errors="replace",
+                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except OSError as e:
             self._set(running=False, error=f"Claude Code를 실행하지 못했습니다: {e}")
             raise RuntimeError(self.reply["error"]) from None

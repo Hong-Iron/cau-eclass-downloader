@@ -254,6 +254,7 @@ out({"type": "result", "is_error": "LOGIN" in sys.argv[2], "result": "Invalid AP
 '''
 
 
+@unittest.skipIf(os.name == "nt", "the fake claude is a script; tests/smoke_windows.py runs the real one on Windows")
 class AskTests(unittest.TestCase):
     def setUp(self):
         self.bin = tempfile.mkdtemp()
@@ -273,7 +274,7 @@ class AskTests(unittest.TestCase):
             return json.load(f)
 
     def finish(self):
-        for _ in range(250):
+        for _ in range(1500):   # up to 30 s: slow CI machines
             state = self.asker.state()
             if not state["running"]:
                 return state

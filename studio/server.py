@@ -30,7 +30,8 @@ from eclass_video_downloader import MANIFEST, load_videos, resolve_url, safe  # 
 
 WEB = os.path.join(STUDIO, "web")
 DOCS = os.path.join(ROOT, "eclass_documents")
-STT_PYTHON = os.path.join(ROOT, "stt-venv", "bin", "python")
+STT_PYTHON = (os.path.join(ROOT, "stt-venv", "Scripts", "python.exe") if os.name == "nt"
+              else os.path.join(ROOT, "stt-venv", "bin", "python"))
 SETTINGS = os.path.join(ROOT, "studio_settings.json")
 CHATS = os.path.join(ROOT, "ask_history.json")   # past questions to Claude; personal, never committed
 LAYOUTS = {"doc": ("column", "auto", "row", "slides", "text"),    # first value is the default
@@ -262,7 +263,9 @@ class Studio:
             self.queue = [q for q in self.queue if q["id"] != vid]
 
     def keep_awake(self, on):
-        """Stop the Mac from sleeping mid-job (the screen may still turn off)."""
+        """Stop the computer from sleeping mid-job (the screen may still turn off)."""
+        if sys.platform == "win32":
+            return self._keep_awake_windows(on)
         if sys.platform != "darwin":
             return
         if on and (self.awake is None or self.awake.poll() is not None):
@@ -272,6 +275,24 @@ class Studio:
                 self.awake = None
         elif not on and self.awake is not None:
             self.awake.terminate()
+            self.awake = None
+
+    def _keep_awake_windows(self, on):
+        """SetThreadExecutionState holds only while its thread lives, so one thread holds it per job."""
+        if on and self.awake is None:
+            release = threading.Event()
+
+            def hold():
+                import ctypes
+                ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+                ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
+                release.wait()
+                ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS)
+
+            threading.Thread(target=hold, daemon=True).start()
+            self.awake = release
+        elif not on and self.awake is not None:
+            self.awake.set()
             self.awake = None
 
     def update(self, **kw):
@@ -286,7 +307,10 @@ class Studio:
         self.cancel.set()
         proc = self.proc
         if proc and proc.poll() is None:
-            os.killpg(proc.pid, signal.SIGTERM)
+            if os.name == "nt":
+                proc.terminate()
+            else:
+                os.killpg(proc.pid, signal.SIGTERM)
 
     # ---------- login ----------
     def check_login(self):
@@ -363,7 +387,8 @@ class Studio:
         last = ""
         self.proc = subprocess.Popen(
             [STT_PYTHON, os.path.join(STUDIO, "pipeline.py"), v["path"], out, "--hotwords", hotwords],
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
+            start_new_session=os.name != "nt", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
             error = None
             for line in self.proc.stdout:
@@ -406,8 +431,10 @@ class Studio:
             return
 
         def work():
-            subprocess.run(["nice", STT_PYTHON, os.path.join(STUDIO, "pipeline.py"), "--add-slide-text", DOCS],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            low = ([] if os.name == "nt" else ["nice"])
+            flags = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            subprocess.run([*low, STT_PYTHON, os.path.join(STUDIO, "pipeline.py"), "--add-slide-text", DOCS],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False, creationflags=flags)
 
         threading.Thread(target=work, daemon=True).start()
 
@@ -474,7 +501,7 @@ class Studio:
         page_html = render_print(v, doc, doc_dir(v))
         from playwright.sync_api import sync_playwright
         footer = ('<div style="width:100%;font-size:8px;color:#8a877f;padding:0 14mm;display:flex;'
-                  "font-family:'Apple SD Gothic Neo',-apple-system,sans-serif;"
+                  "font-family:'Apple SD Gothic Neo','Malgun Gothic',-apple-system,sans-serif;"
                   'justify-content:space-between">'
                   f'<span>{html.escape(v["course"])} · {html.escape(v["module"] or "")}</span>'
                   '<span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>')
@@ -499,6 +526,8 @@ class Studio:
         os.replace(path + ".part", path)
         if sys.platform == "darwin":
             subprocess.run(["open", "-R", path], check=False)
+        elif os.name == "nt":
+            subprocess.run(["explorer", "/select,", path], check=False)
         return path
 
 

@@ -6,6 +6,28 @@
 > 비공식 도구입니다. 중앙대학교 및 e-class 운영사와 관계가 없습니다.
 > 사용 전에 [주의사항](#주의사항)을 꼭 읽어 주세요.
 
+## 강의 노트 설치 (한 줄)
+
+받은 강의 영상을 슬라이드마다 화면과 그때 한 말로 정리해 읽는 **[강의 노트](#강의-노트-macos--windows)** 앱입니다. 아래 한 줄이 앱, 파이썬, ffmpeg, 한국어 음성 인식 모델(약 4.7GB)을 설치하고 앱 바로 가기를 만듭니다. 원하면 앱 안에서 Claude에게 묻기 위한 Claude Code 설치와 로그인까지 이어서 합니다. 관리자 권한은 필요 없습니다.
+
+**Mac (Apple Silicon, M1 이상):** 터미널에 붙여 넣기
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Hong-Iron/cau-eclass-downloader/main/install.sh | bash
+```
+
+**Windows 10/11 (64비트):** PowerShell에 붙여 넣기
+
+```powershell
+irm https://raw.githubusercontent.com/Hong-Iron/cau-eclass-downloader/main/install.ps1 | iex
+```
+
+- 사용자 폴더의 `LectureNotes`에 설치되고, 받은 영상과 문서도 그 안에 저장됩니다. 같은 줄을 다시 실행하면 새 버전으로 바뀌고, 받은 영상·문서·설정은 그대로 남습니다.
+- 끝나면 Mac은 응용 프로그램 폴더(Spotlight에서 '강의 노트'), Windows는 바탕 화면과 시작 메뉴에 **강의 노트**가 생깁니다.
+- ZIP으로 받았다면 압축을 풀고 Mac은 `setup_studio.command`(Control-클릭 → 열기), Windows는 `setup_studio.bat`을 실행해도 같습니다.
+- Windows에서 받아 적기는 NVIDIA 그래픽카드가 있으면 그것으로, 없으면 CPU로 합니다. CPU로는 강의 길이보다 오래 걸릴 수 있습니다.
+- 처음 쓰는 컴퓨터에서 Windows 설치 전 과정은 GitHub Actions(`.github/workflows/studio-windows.yml`)가 매번 확인합니다.
+
 ## 이럴 때 쓰세요
 
 - 학기가 끝나기 전에 들은 강의 영상을 개인 학습용으로 보관하고 싶을 때
@@ -98,13 +120,13 @@ eclass_downloads/
 | 특정 영상이 "실패" | 서버에서 삭제되었거나 접근이 막힌 영상일 수 있습니다 |
 | 경로가 너무 길다는 오류(Windows) | 프로그램을 `C:\eclass` 같은 짧은 경로에 두세요 |
 
-## 강의 노트 (macOS, Apple Silicon)
+## 강의 노트 (macOS · Windows)
 
 로그인 → 영상 받기 → 키프레임 → 글로 옮기기를 한 창에서 하고, 슬라이드마다 화면(1280×720)과 그때 한 말을 나란히 읽는 앱입니다.
 
-준비(한 번만): `setup_studio.command`를 더블클릭합니다. ffmpeg, 앱 환경(`venv`), 받아 적기 환경(`stt-venv`, mlx-audio와 슬라이드 글자 읽기), 한국어 음성 인식 모델 [TeamUNIVA/qwen3_asr_1.7b_ko](https://huggingface.co/TeamUNIVA/qwen3_asr_1.7b_ko)(약 4.7GB, `models/qwen3_asr_1.7b_ko/`)를 차례로 설치합니다. Homebrew가 있어야 하고, 다시 실행해도 끝난 단계는 건너뜁니다.
+설치는 [위의 한 줄](#강의-노트-설치-한-줄)로 합니다. 앱 환경(`venv`), 받아 적기 환경(`stt-venv`), 한국어 음성 인식 모델 [TeamUNIVA/qwen3_asr_1.7b_ko](https://huggingface.co/TeamUNIVA/qwen3_asr_1.7b_ko)(`models/qwen3_asr_1.7b_ko/`)를 차례로 설치하고, 다시 실행해도 끝난 단계는 건너뜁니다. 받아 적기는 Mac에서는 MLX, Windows에서는 PyTorch(`qwen-asr`)로 같은 모델을 쓰고, 슬라이드 글자는 Mac은 Vision, Windows는 Windows 문자 인식으로 읽습니다.
 
-실행: `run_studio.command`를 더블클릭합니다. 문서는 `eclass_documents/`에 저장됩니다.
+실행: 설치가 만든 **강의 노트** 앱(또는 `run_studio.command` / `run_studio.bat`). 문서는 `eclass_documents/`에 저장됩니다.
 
 - **읽기와 재생:** 슬라이드마다 화면(1280×720, 손글씨 포함)과 그때 한 말이 놓입니다. 시각(또는 **이 슬라이드부터 재생**)을 누르면 받아 둔 영상이 그 부분부터 나오고, 듣고 있는 문단에 형광펜이 칠해집니다. 스페이스로 재생과 멈춤을 바꿉니다.
 - **찾기:** 위쪽 찾기 칸(⌘F)은 모든 강의의 받아 적은 말과 슬라이드 글자에서 찾습니다. 띄어쓰기는 무시합니다. 음성 인식은 영어 용어를 한글로 적기도 해서(CIDR → 사이더) 슬라이드 글자도 함께 찾습니다.
@@ -113,7 +135,7 @@ eclass_downloads/
 - **여러 강의:** 작업 중에 다른 강의의 문서 만들기를 누르면 대기열에 들어가 차례로 만들어집니다. 왼쪽의 **문서 없는 강의 모두 만들기**로 과목 전체를 한 번에 넣을 수 있습니다. 작업하는 동안 맥이 잠들지 않고, 하나씩 끝날 때마다 알림이 옵니다.
 - **설정:** 왼쪽 아래 **설정**에서 테마(종이, 라일락, 숲, 밤)와 문서 모양(기본: 슬라이드 아래 글), 강의 목록 위치, 영상 위치를 고릅니다. 강의 목록, 영상, Claude 창, 슬라이드와 글 사이 경계는 끌어서 크기를 바꿀 수 있고, 띄운 영상 창은 위쪽 손잡이나 아래 막대를 끌어 옮깁니다(손잡이 두 번 누르면 제자리, 왼쪽 위 모서리로 크기).
 
-전사와 슬라이드 글자 읽기는 이 맥 안에서만 이루어집니다. 음성 인식 결과에는 오류가 있을 수 있습니다.
+전사와 슬라이드 글자 읽기는 내 컴퓨터 안에서만 이루어집니다. 음성 인식 결과에는 오류가 있을 수 있습니다.
 
 ### Claude에게 묻기 (선택)
 
@@ -133,6 +155,8 @@ Claude에게 물으면 Claude가 읽은 글과 슬라이드가 **Anthropic으로
 - `eclass_video_downloader.py` — 영상 주소 확인, 저장 경로 규칙, 명령줄 다운로더(`--check`로 주소만 확인)
 - Windows 빌드: `.github/workflows/build-windows.yml` (GitHub Actions, 태그 `v*`를 푸시하면 Release에 올라갑니다)
 - 강의 노트: `eclass_studio.py`(창) → `studio/server.py`(로컬 서버, 대기열, 찾기, 고치기, PDF), `studio/pipeline.py`(키프레임, 슬라이드 글자, 전사), `studio/ocr.py`, `studio/ask.py`(Claude Code 실행), `studio/mcp_server.py`(읽기 전용 MCP), `studio/web/`(화면)
+- 설치: `install.sh`/`install.ps1`(최신 코드를 받아 아래를 실행) → `setup_studio.command`/`setup_studio.ps1`. `--yes`(`-Yes`)는 질문 없이 기본값, `--no-claude`(`-NoClaude`)는 Claude Code 건너뛰기. `LECTURE_NOTES_DIR`로 설치 폴더를 바꿀 수 있습니다.
+- Windows 확인: `.github/workflows/studio-windows.yml`이 `install.ps1`로 새로 설치하고, 테스트와 `tests/smoke_windows.py`(합성 음성으로 만든 짧은 강의 → 문서, 앱 서버, Claude Code 실행)를 돌립니다.
 - 테스트: `venv/bin/python -m unittest discover -s tests`, 슬라이드 감지는 `stt-venv/bin/python -m unittest discover -s tests -p "test_pipeline.py"`. 가짜 작업과 임시 폴더만 쓰고 아무것도 받거나 보내지 않습니다.
 
 ## 라이선스

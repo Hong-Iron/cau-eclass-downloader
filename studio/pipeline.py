@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 """Turn one lecture video into slide sections: 1280x720 keyframe + transcript.
 
-Run with the speech-to-text venv (stt-venv), which has mlx-audio and numpy:
+Run with the speech-to-text venv (stt-venv). On a Mac (Apple Silicon) it uses mlx-audio;
+on Windows the same model runs on PyTorch through qwen-asr (an NVIDIA GPU when there is
+one, otherwise the CPU):
 
     stt-venv/bin/python studio/pipeline.py VIDEO OUTDIR [--hotwords "a,b"] [--limit SEC]
     stt-venv/bin/python studio/pipeline.py --add-slide-text DOCS   # older documents
 
 Progress is printed as one JSON object per line. The result is OUTDIR/doc.json
-and OUTDIR/frames/NNN.jpg. When macOS Vision is available, each section also
-gets the printed text of its slide ("slide_text"), used for search.
+and OUTDIR/frames/NNN.jpg. When the system can read text in images (macOS Vision,
+Windows OCR), each section also gets the printed text of its slide ("slide_text").
 """
 
 import argparse
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -38,20 +41,30 @@ MIN_SLIDE = 6            # seconds; shorter stretches are merged into the neighb
 
 
 def emit(**kw):
-    print(json.dumps(kw, ensure_ascii=False), flush=True)
+    sys.stdout.buffer.write((json.dumps(kw, ensure_ascii=False) + "\n").encode("utf-8"))   # utf-8 on Windows too
+    sys.stdout.flush()
 
 
 def tool(name):
-    path = shutil.which(name) or f"/opt/homebrew/bin/{name}"
-    if not os.path.exists(path):
-        raise RuntimeError(f"{name}를 찾지 못했습니다. 터미널에서 'brew install ffmpeg'를 실행하세요.")
-    return path
+    """ffmpeg: the one on PATH or from Homebrew, else the copy that comes with imageio-ffmpeg."""
+    for path in (shutil.which(name), f"/opt/homebrew/bin/{name}"):
+        if path and os.path.exists(path):
+            return path
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except (ImportError, RuntimeError):
+        raise RuntimeError("ffmpeg를 찾지 못했습니다. 설치 프로그램(setup_studio)을 다시 실행하세요.") from None
 
 
 def duration(video):
-    out = subprocess.run([tool("ffprobe"), "-v", "error", "-show_entries", "format=duration",
-                          "-of", "csv=p=0", video], capture_output=True, text=True, check=True)
-    return float(out.stdout.strip())
+    """Length in seconds, from ffmpeg's own report (no ffprobe needed)."""
+    out = subprocess.run([tool("ffmpeg"), "-hide_banner", "-i", video], capture_output=True, text=True,
+                         encoding="utf-8", errors="replace").stderr
+    m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", out)
+    if not m:
+        raise RuntimeError("영상 길이를 읽지 못했습니다. 파일이 손상되었을 수 있습니다.")
+    return int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])
 
 
 def ink_masks(video, limit, total):
@@ -190,6 +203,46 @@ def add_slide_text(root):
     emit(stage="done", updated=updated)
 
 
+def split_chunks(audio, sr, chunk_duration=30.0):
+    """About chunk_duration seconds at a time, each cut at the quietest moment of its last 5 s."""
+    out, start, size = [], 0, int(chunk_duration * sr)
+    while start < len(audio):
+        end = min(len(audio), start + size)
+        if end < len(audio):
+            lo = max(start + size - 5 * sr, start + sr)
+            win = sr // 10
+            end = min(range(lo, end - win, win), key=lambda i: float(np.mean(audio[i:i + win] ** 2)), default=end)
+        out.append((audio[start:end], start / sr))
+        start = end
+    return out
+
+
+def load_engine():
+    """(transcribe(chunk, hotwords) -> text, splitter) for this computer."""
+    if sys.platform == "darwin" and os.environ.get("LECTURE_ASR") != "torch":
+        from mlx_audio.stt.utils import load
+        from mlx_audio.stt.models.qwen3_asr.qwen3_asr import split_audio_into_chunks
+        model = load(MODEL)
+
+        def transcribe(chunk, hotwords):
+            kw = {"language": "Korean", **({"hotwords": hotwords} if hotwords else {})}
+            return model.generate(chunk, **kw).text
+        return transcribe, split_audio_into_chunks
+
+    import torch
+    from qwen_asr import Qwen3ASRModel
+    gpu = torch.cuda.is_available()
+    if not gpu:
+        torch.set_num_threads(max(1, (os.cpu_count() or 2) - 1))   # leave one core for the window
+    model = Qwen3ASRModel.from_pretrained(MODEL, dtype=torch.bfloat16, device_map="cuda:0" if gpu else "cpu",
+                                          max_inference_batch_size=1, max_new_tokens=512)
+
+    def transcribe(chunk, hotwords):
+        with torch.inference_mode():
+            return model.transcribe(audio=(chunk, SR), context=hotwords or "", language="Korean")[0].text
+    return transcribe, split_chunks
+
+
 def run(video, outdir, hotwords, limit):
     if not os.path.exists(os.path.join(MODEL, "model.safetensors")):
         raise RuntimeError(f"전사 모델이 없습니다: {MODEL}")
@@ -214,14 +267,9 @@ def run(video, outdir, hotwords, limit):
 
     emit(stage="load")
     audio = read_audio(video, total)
-    from mlx_audio.stt.utils import load
-    from mlx_audio.stt.models.qwen3_asr.qwen3_asr import split_audio_into_chunks
-    model = load(MODEL)
+    transcribe, split_audio_into_chunks = load_engine()
 
     cuts = [0.0] + [quiet_point(audio, s) for s in starts[1:]] + [len(audio) / SR]
-    kw = {"language": "Korean"}
-    if hotwords:
-        kw["hotwords"] = hotwords
     sections = []
     emit(stage="text", done=0, total=int(total))
     for i, (a, b) in enumerate(zip(starts, ends)):
@@ -231,7 +279,7 @@ def run(video, outdir, hotwords, limit):
         for chunk, offset in split_audio_into_chunks(piece, SR, chunk_duration=30.0) if len(piece) >= SR else []:
             chunk = np.asarray(chunk, dtype=np.float32)
             if float(np.sqrt(np.mean(chunk ** 2))) > 0.003:
-                text = model.generate(chunk, **kw).text.strip()
+                text = transcribe(chunk, hotwords).strip()
                 if text:
                     parts.append({"t": cuts[i] + offset, "text": text})
             emit(stage="text", done=int(min(total, cuts[i] + offset + len(chunk) / SR)), total=int(total))

@@ -1,0 +1,15 @@
+# Speech-to-text environment (stt-venv, Python 3.12) on Windows.
+# The installer adds torch for this computer first (NVIDIA GPU build when there is one).
+qwen-asr>=0.0.6               # the same Korean Qwen3-ASR model, on PyTorch
+imageio-ffmpeg>=0.5           # ffmpeg
+huggingface_hub[cli]>=0.30    # downloads the speech model
+numpy
+# Windows OCR: reads the printed text on slides, on this computer
+winrt-runtime>=3
+winrt-Windows.Foundation>=3
+winrt-Windows.Foundation.Collections>=3
+winrt-Windows.Globalization>=3
+winrt-Windows.Graphics.Imaging>=3
+winrt-Windows.Media.Ocr>=3
+winrt-Windows.Storage>=3
+winrt-Windows.Storage.Streams>=3
