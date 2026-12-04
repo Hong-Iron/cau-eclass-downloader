@@ -115,18 +115,27 @@ if ($NoClaude) {
 
 Step "6/6 바로 가기 만들기"
 $shell = New-Object -ComObject WScript.Shell
-$places = @([Environment]::GetFolderPath("Desktop"), [Environment]::GetFolderPath("Programs"))
-foreach ($place in $places) {
+$made = 0
+foreach ($place in @([Environment]::GetFolderPath("Desktop"), [Environment]::GetFolderPath("Programs"))) {
     if (-not $place -or -not (Test-Path $place)) { continue }
-    $link = $shell.CreateShortcut((Join-Path $place "강의 노트.lnk"))
-    $link.TargetPath = Join-Path $Root "venv\Scripts\pythonw.exe"
-    $link.Arguments = "`"$(Join-Path $Root 'eclass_studio.py')`""
-    $link.WorkingDirectory = $Root
-    $link.IconLocation = Join-Path $Root "studio\web\logo.ico"
-    $link.Description = "강의 노트"
-    $link.Save()
+    try {
+        # WScript.Shell saves only names in the local code page, so save in English and rename after
+        $tmp = Join-Path $place "LectureNotes.lnk"
+        $link = $shell.CreateShortcut($tmp)
+        $link.TargetPath = Join-Path $Root "venv\Scripts\pythonw.exe"
+        $link.Arguments = "`"$(Join-Path $Root 'eclass_studio.py')`""
+        $link.WorkingDirectory = $Root
+        $link.IconLocation = Join-Path $Root "studio\web\logo.ico"
+        $link.Description = "Lecture Notes"
+        $link.Save()
+        Move-Item -Force -LiteralPath $tmp -Destination (Join-Path $place "강의 노트.lnk")
+        $made++
+    } catch {
+        Write-Host "바로 가기를 만들지 못했습니다 ($place): $($_.Exception.Message)"
+    }
 }
-Write-Host "바탕 화면과 시작 메뉴에 '강의 노트' 바로 가기를 만들었습니다."
+if ($made -gt 0) { Write-Host "바탕 화면과 시작 메뉴에 '강의 노트' 바로 가기를 만들었습니다." }
+else { Write-Host "바로 가기 대신 $Root\run_studio.bat 으로 실행하세요." }
 
 Write-Host ""
 Write-Host "설치 완료! 데이터(받은 영상, 문서)는 $Root 안에 저장됩니다." -ForegroundColor Green
